@@ -76,7 +76,7 @@ export const MultiPlayerTestBenchModal: React.FC<MultiPlayerTestBenchModalProps>
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-[#0f0f14] border border-amber-500/30 rounded-3xl w-full max-w-3xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh] text-right" dir="rtl">
+      <div className="bg-[#0f0f14] border border-amber-500/30 rounded-3xl w-full max-w-3xl overflow-hidden shadow-2xl flex flex-col max-h-[92vh] text-right" dir={language === 'fa' || language === 'ar' ? 'rtl' : 'ltr'}>
         
         {/* Header */}
         <div className="p-4 sm:p-6 bg-gradient-to-r from-amber-950/40 via-[#16120e] to-[#0f0f14] border-b border-white/10 flex items-center justify-between">

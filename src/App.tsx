@@ -41,7 +41,7 @@ import {
   getLocalSettings, saveLocalSettings, defaultSettings
 } from './utils/storage';
 import { soundEngine } from './utils/audioSynth';
-import { translations } from './utils/translations';
+import { translations, isRtlLanguage, getLocaleCode } from './utils/translations';
 import { QrCode, Smartphone, Crown, Sparkles, RefreshCw, AlertCircle } from 'lucide-react';
 import { HomeScreen } from './components/HomeScreen';
 import { GameCreatorScreen } from './components/HostConsole/GameCreatorScreen';
@@ -161,8 +161,11 @@ export default function App() {
     }
   }, []);
 
-  // Save settings on update
+  // Save settings & sync HTML directionality/language on update
   useEffect(() => {
+    const rtl = isRtlLanguage(language);
+    document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+    document.documentElement.lang = language;
     saveAppSettings({
       language,
       isSoundMuted: isMuted,
@@ -171,7 +174,7 @@ export default function App() {
   }, [language, isMuted, viewMode]);
 
   // Connect to SSE for real-time room synchronization with resilient auto-reconnect & latency tracking
-  const connectToRoomSSE = useCallback((roomId: string) => {
+  const connectToRoomSSE = useCallback((roomId: string, hostTokenOverride?: string, playerIdOverride?: string) => {
     if (sseRef.current) {
       sseRef.current.close();
     }
@@ -179,7 +182,12 @@ export default function App() {
       clearTimeout(reconnectTimeoutRef.current);
     }
 
-    const eventSource = new EventSource(`/api/rooms/${roomId}/events`);
+    const params = new URLSearchParams();
+    const hToken = hostTokenOverride || room?.hostToken;
+    if (hToken) params.set('hostToken', hToken);
+    if (playerIdOverride) params.set('playerId', playerIdOverride);
+    const qs = params.toString() ? `?${params.toString()}` : '';
+    const eventSource = new EventSource(`/api/rooms/${roomId}/events${qs}`);
     sseRef.current = eventSource;
 
     eventSource.onopen = () => {
@@ -206,7 +214,7 @@ export default function App() {
             roomId: updatedRoom.roomId,
             scenarioName: updatedRoom.scenarioId,
             winner: updatedRoom.winner,
-            date: new Date().toLocaleDateString('fa-IR'),
+            date: new Date().toLocaleDateString(getLocaleCode(language)),
             timestamp: Date.now(),
             totalDays: updatedRoom.dayNumber,
             playersCount: updatedRoom.players.length,
@@ -404,18 +412,20 @@ export default function App() {
     };
   }, [handleCreateNewGame]);
 
-  // Room Action Dispatcher (posts to /api/rooms/:roomId/action)
+  // Room Action Dispatcher (posts to /api/rooms/:roomId/action with Bearer auth + full local fallback)
   const dispatchAction = useCallback(async (actionType: string, payload: Record<string, unknown> = {}) => {
     if (!room) return;
 
+    let appliedOnServer = false;
     try {
       const res = await fetch(`/api/rooms/${room.roomId}/action`, {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
-          'Accept': 'application/json'
+          'Accept': 'application/json',
+          ...(room.hostToken ? { Authorization: `Bearer ${room.hostToken}` } : {})
         },
-        body: JSON.stringify({ action: actionType, payload })
+        body: JSON.stringify({ actionType, action: actionType, payload })
       });
 
       const contentType = res.headers.get('content-type') || '';
@@ -423,12 +433,16 @@ export default function App() {
         const data = await res.json();
         if (data && data.room) {
           setRoom(data.room);
+          saveActiveRoomState(data.room);
+          appliedOnServer = true;
         }
       }
     } catch (err) {
       console.warn('Backend action request failed, applying optimistic local state:', err);
-      
-      // Fallback local mutations
+    }
+
+    if (!appliedOnServer) {
+      // Fallback local mutations (works offline & on static GitHub Pages)
       setRoom(prev => {
         if (!prev) return null;
         const copy: RoomState = JSON.parse(JSON.stringify(prev));
@@ -436,16 +450,186 @@ export default function App() {
         if (actionType === 'SET_PHASE') {
           copy.phase = (payload.phase as GamePhase) || copy.phase;
           if (typeof payload.dayNumber === 'number') copy.dayNumber = payload.dayNumber;
+        } else if (actionType === 'START_GAME') {
+          copy.phase = 'INTRO_DAY';
+          copy.gameStartedAt = Date.now();
+          copy.players = copy.players.map((p) => {
+            const def = ROLE_DEFINITIONS[p.role as string];
+            return {
+              ...p,
+              isAlive: true,
+              hasShield: Boolean(def?.hasNightShield || p.role === 'ARMORED'),
+            };
+          });
+        } else if (actionType === 'END_GAME') {
+          copy.winner = (payload.winner as any) || 'DRAW';
+          copy.phase = 'GAME_OVER';
+          copy.gameEndedAt = Date.now();
         } else if (actionType === 'TIMER_CONTROL') {
           copy.timerSeconds = payload.seconds as number;
           copy.timerTotal = payload.total as number;
           copy.isTimerRunning = payload.isRunning as boolean;
+        } else if (actionType === 'START_SPEAKER_TIMER') {
+          copy.activeSpeakerId = (payload.playerId as string) || null;
+          copy.activeSpeakerType = (payload.type as any) || 'SPEECH';
+          copy.speakerTimeRemaining = (payload.seconds as number) || 60;
+          copy.speakerTimerTotal = (payload.seconds as number) || 60;
+          copy.isSpeakerTimerRunning = true;
+        } else if (actionType === 'STOP_SPEAKER_TIMER') {
+          copy.isSpeakerTimerRunning = false;
         } else if (actionType === 'KILL_PLAYER') {
           const p = copy.players.find(x => x.id === payload.playerId);
-          if (p) p.isAlive = false;
+          if (p) {
+            p.isAlive = false;
+            p.eliminationCause = (payload.cause as any) || 'NIGHT_SHOT';
+          }
         } else if (actionType === 'REVIVE_PLAYER') {
           const p = copy.players.find(x => x.id === payload.playerId);
-          if (p) p.isAlive = true;
+          if (p) {
+            p.isAlive = true;
+            p.eliminationCause = undefined;
+          }
+        } else if (actionType === 'RECORD_FOUL') {
+          const p = copy.players.find(x => x.id === payload.playerId);
+          if (p) {
+            const nextFouls = Math.min((p.fouls || 0) + 1, 4);
+            p.fouls = nextFouls;
+            if (nextFouls === 3) p.speechMuted = true;
+          }
+        } else if (actionType === 'REMOVE_FOUL') {
+          const p = copy.players.find(x => x.id === payload.playerId);
+          if (p && (p.fouls || 0) > 0) p.fouls = (p.fouls || 0) - 1;
+        } else if (actionType === 'MUTE_SPEECH') {
+          const p = copy.players.find(x => x.id === payload.playerId);
+          if (p) p.speechMuted = payload.speechMuted !== undefined ? Boolean(payload.speechMuted) : !p.speechMuted;
+        } else if (actionType === 'SEND_TO_DEFENSE') {
+          const p = copy.players.find(x => x.id === payload.playerId);
+          if (p) p.inDefense = true;
+        } else if (actionType === 'CLEAR_DEFENSE') {
+          copy.players.forEach(p => { p.inDefense = false; });
+          if (copy.votingState) {
+            copy.votingState.defenseCandidates = [];
+            copy.votingState.isOpen = false;
+          }
+        } else if (actionType === 'ELIMINATE_PLAYER') {
+          const p = copy.players.find(x => x.id === payload.playerId);
+          if (p) {
+            p.isAlive = false;
+            p.inDefense = false;
+            p.eliminationCause = (payload.cause as any) || 'DAY_VOTE';
+            if (p.role === 'JOKER' && (!payload.cause || payload.cause === 'DAY_VOTE')) {
+              copy.winner = 'INDEPENDENT';
+              copy.phase = 'GAME_OVER';
+              copy.gameEndedAt = Date.now();
+            }
+          }
+        } else if (actionType === 'START_VOTING') {
+          copy.votingState = {
+            isOpen: true,
+            stage: (payload.stage as 'DEFENSE_ENTRY' | 'EXIT_VOTE') || 'DEFENSE_ENTRY',
+            targetPlayerId: (payload.targetPlayerId as string) || null,
+            defenseCandidates: copy.votingState?.defenseCandidates || [],
+            votes: {},
+            manualCount: 0,
+          };
+        } else if (actionType === 'SUBMIT_VOTE_MANUAL') {
+          if (copy.votingState) {
+            copy.votingState.manualCount = Number(payload.count || 0);
+          }
+        } else if (actionType === 'SUBMIT_VOTE') {
+          if (copy.votingState && copy.votingState.isOpen) {
+            const voterId = (payload.voterId as string) || currentPlayerId || 'local';
+            copy.votingState.votes[voterId] = Boolean(payload.voteValue);
+          }
+        } else if (actionType === 'CLOSE_VOTING') {
+          if (copy.votingState) {
+            const vs = copy.votingState;
+            const target = copy.players.find(p => p.id === vs.targetPlayerId);
+            const livingCount = copy.players.filter(p => p.isAlive).length;
+            const defenseThreshold = Math.ceil(livingCount / 2);
+            const exitThreshold = Math.floor(livingCount / 2) + 1;
+            let totalYes = Object.values(vs.votes || {}).filter(Boolean).length;
+            if (vs.manualCount !== undefined && vs.manualCount > 0) totalYes = vs.manualCount;
+
+            if (vs.stage === 'DEFENSE_ENTRY' && target && totalYes >= defenseThreshold) {
+              if (!vs.defenseCandidates.includes(target.id)) vs.defenseCandidates.push(target.id);
+              target.inDefense = true;
+            } else if (vs.stage === 'EXIT_VOTE' && target && totalYes >= exitThreshold) {
+              target.isAlive = false;
+              target.inDefense = false;
+              target.eliminationCause = 'DAY_VOTE';
+              if (target.role === 'JOKER') {
+                copy.winner = 'INDEPENDENT';
+                copy.phase = 'GAME_OVER';
+                copy.gameEndedAt = Date.now();
+              }
+            }
+            vs.isOpen = false;
+          }
+        } else if (actionType === 'RESOLVE_NIGHT') {
+          const deadIds = (payload.deadPlayerIds as string[]) || [];
+          const brokenShieldIds = (payload.brokenShieldPlayerIds as string[]) || [];
+          const mutedId = (payload.mutedPlayerId as string | null) || null;
+          const narrative = (payload.narrative as string) || '';
+
+          copy.players.forEach(p => {
+            p.isMuted = false;
+            if (deadIds.includes(p.id)) {
+              p.isAlive = false;
+              p.eliminationCause = 'NIGHT_SHOT';
+            }
+            if (brokenShieldIds.includes(p.id)) {
+              p.hasShield = false;
+            }
+            if (mutedId && p.id === mutedId) {
+              p.isMuted = true;
+            }
+          });
+          if (narrative) {
+            copy.morningChronicle = narrative;
+            copy.announcements.unshift({
+              id: `ann_night_${Date.now()}`,
+              title: `صبح روز ${copy.dayNumber + 1}`,
+              content: narrative,
+              phase: 'DAY_DISCUSSION',
+              dayNumber: copy.dayNumber + 1,
+              timestamp: Date.now(),
+              isPublic: true,
+              type: deadIds.length > 0 ? 'DEATH' : 'INFO',
+            });
+          }
+          copy.dayNumber = (copy.dayNumber || 1) + 1;
+          copy.phase = 'DAY_DISCUSSION';
+        } else if (actionType === 'UPDATE_GOD_META') {
+          if (payload.nostradamusSide !== undefined) copy.nostradamusSide = payload.nostradamusSide as any;
+          if (payload.nostradamusScannedIds !== undefined) copy.nostradamusScannedIds = payload.nostradamusScannedIds as string[];
+          if (payload.lastMoveCardDrawn !== undefined) copy.lastMoveCardDrawn = payload.lastMoveCardDrawn as any;
+          if (payload.abilityUsage !== undefined) copy.abilityUsage = { ...(copy.abilityUsage || {}), ...(payload.abilityUsage as Record<string, number>) };
+          if (payload.lastBlockedTargetId !== undefined) copy.lastBlockedTargetId = payload.lastBlockedTargetId as string | null;
+          if (payload.pendingKaneDeathPlayerId !== undefined) copy.pendingKaneDeathPlayerId = payload.pendingKaneDeathPlayerId as string | null;
+          if (payload.hostSecretNotes !== undefined) copy.hostSecretNotes = { ...(copy.hostSecretNotes || {}), ...(payload.hostSecretNotes as Record<string, string>) };
+          if (payload.playerClaim && typeof payload.playerClaim === 'object') {
+            const pc = payload.playerClaim as { playerId: string; claim: string };
+            const p = copy.players.find(pl => pl.id === pc.playerId);
+            if (p) p.roleClaim = pc.claim;
+          }
+          if (payload.revivePlayerId) {
+            const p = copy.players.find(pl => pl.id === payload.revivePlayerId);
+            if (p) {
+              p.isAlive = true;
+              p.eliminationCause = undefined;
+            }
+          }
+          if (payload.convertPlayerId && payload.newRole) {
+            const p = copy.players.find(pl => pl.id === payload.convertPlayerId);
+            if (p) p.role = payload.newRole as RoleId;
+          }
+        } else if (actionType === 'SHUFFLE_TABLE') {
+          const seats = copy.players.map((_, idx) => idx + 1).sort(() => Math.random() - 0.5);
+          copy.players = copy.players.map((p, idx) => ({ ...p, seatNumber: seats[idx] }));
+          copy.tableShuffled = true;
+        } else if (actionType === 'SET_DECK') {
+          if (Array.isArray(payload.deckRoles)) copy.deckRoles = payload.deckRoles as DeckRoleItem[];
         } else if (actionType === 'ADD_ACCUSATION') {
           const newAcc: Accusation = {
             id: `acc_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`,
@@ -457,17 +641,19 @@ export default function App() {
           copy.accusations.push(newAcc);
         } else if (actionType === 'CHANGE_ROLE') {
           const p = copy.players.find(x => x.id === payload.playerId);
-          if (p) p.role = payload.role as RoleId;
+          if (p) p.role = (payload.role || payload.newRole) as RoleId;
         } else if (actionType === 'RENAME_PLAYER') {
           const p = copy.players.find(x => x.id === payload.playerId);
-          if (p) p.name = payload.newName as string;
+          if (p) p.name = (payload.newName || payload.name) as string;
         } else if (actionType === 'KICK_PLAYER') {
           copy.players = copy.players.filter(x => x.id !== payload.playerId);
-        } else if (actionType === 'ADD_SINGLE_PLAYER') {
+        } else if (actionType === 'ADD_SINGLE_PLAYER' || actionType === 'ADD_MANUAL_PLAYER') {
+          const usedSeats = new Set(copy.players.map(p => p.seatNumber).filter(Boolean));
+          let nextSeat = typeof payload.seatNumber === 'number' && !usedSeats.has(payload.seatNumber) ? payload.seatNumber : 1;
+          while (usedSeats.has(nextSeat)) nextSeat++;
           const playerName = (payload.name && typeof payload.name === 'string' && payload.name.trim().length > 0)
             ? (payload.name as string).trim().slice(0, 30)
-            : `${language === 'en' ? 'Player' : 'بازیکن'} ${copy.players.length + 1}`;
-          const targetSeat = typeof payload.seatNumber === 'number' ? payload.seatNumber : (copy.players.length + 1);
+            : `${translations[language]?.seatLabel || 'Player'} ${nextSeat}`;
           const playerRole = (payload.role && typeof payload.role === 'string') ? payload.role : 'CITIZEN_SIMPLE';
           const playerAvatar = (payload.avatar && typeof payload.avatar === 'string') ? payload.avatar : '🕵️‍♂️';
 
@@ -481,7 +667,7 @@ export default function App() {
             isReady: true,
             isHost: false,
             joinedAt: Date.now(),
-            seatNumber: targetSeat
+            seatNumber: nextSeat
           };
           copy.players.push(newP);
         } else if (actionType === 'LOCK_LOBBY') {
@@ -510,23 +696,28 @@ export default function App() {
             copy.players = payload.players as Player[];
           }
         } else if (actionType === 'UPDATE_HOUSE_RULES') {
-          copy.houseRules = payload.rules as any;
+          copy.houseRules = (payload.houseRules || payload.rules) as any;
         } else if (actionType === 'PUBLISH_CHRONICLE') {
-          copy.morningChronicle = payload.text as string;
-        } else if (actionType === 'DEAL_ROLES') {
+          copy.morningChronicle = (payload.chronicle || payload.text) as string;
+        } else if (actionType === 'DEAL_ROLES' || actionType === 'DISTRIBUTE_ROLES') {
           const deck = ((copy as any).deckRoles || []) as DeckRoleItem[];
-          const baseRoles: RoleId[] = deck.length > 0 
+          const baseRoles: RoleId[] = deck.length > 0
             ? deck.map(d => d.roleId)
             : (DEFAULT_SCENARIOS.find(s => s.id === copy.scenarioId)?.roles || ['GODFATHER', 'DOCTOR_LECTER', 'MAFIA_SIMPLE', 'DOCTOR', 'DETECTIVE', 'SNIPER', 'ARMORED', 'CITIZEN_SIMPLE', 'CITIZEN_SIMPLE', 'CITIZEN_SIMPLE']);
 
-          // Dynamically balance roles to the exact player count (odd or even, e.g. 7, 9, 11)
           const balancedRoles = balanceScenarioRoles(baseRoles, copy.players.length, copy.scenarioId);
           const shuffledRoles = [...balancedRoles].sort(() => Math.random() - 0.5);
-          copy.players = copy.players.map((p, idx) => ({
-            ...p,
-            role: shuffledRoles[idx] || p.role || 'CITIZEN_SIMPLE',
-            roleRevealedAndConfirmed: false
-          }));
+          copy.players = copy.players.map((p, idx) => {
+            const assignedRole = shuffledRoles[idx] || p.role || 'CITIZEN_SIMPLE';
+            const def = ROLE_DEFINITIONS[assignedRole as string];
+            return {
+              ...p,
+              role: assignedRole,
+              hasShield: Boolean(def?.hasNightShield || assignedRole === 'ARMORED'),
+              roleRevealedAndConfirmed: false
+            };
+          });
+          copy.rolesDistributed = true;
         } else if (actionType === 'RESOLVE_VOTING_TIE') {
           const resolution = payload.resolution as string;
           const candidateIds = (payload.candidateIds as string[]) || [];
@@ -534,30 +725,30 @@ export default function App() {
 
           if (resolution === 'REVOTE') {
             copy.votes = [];
-            if ((copy as any).votingState) {
-              (copy as any).votingState.votes = {};
-              (copy as any).votingState.manualCount = 0;
-              (copy as any).votingState.defenseCandidates = candidateIds;
-              (copy as any).votingState.stage = 'EXIT_VOTE';
+            if (copy.votingState) {
+              copy.votingState.votes = {};
+              copy.votingState.manualCount = 0;
+              copy.votingState.defenseCandidates = candidateIds;
+              copy.votingState.stage = 'EXIT_VOTE';
             }
           } else if (resolution === 'NO_ELIMINATION') {
             copy.activeDefensePlayers = [];
             copy.players.forEach(p => {
               if (candidateIds.includes(p.id)) p.inDefense = false;
             });
-            if ((copy as any).votingState) {
-              (copy as any).votingState.isOpen = false;
-            }
+            if (copy.votingState) copy.votingState.isOpen = false;
           } else if (resolution === 'RANDOM_DRAW') {
             if (candidates.length > 0) {
               const unlucky = candidates[Math.floor(Math.random() * candidates.length)];
               unlucky.isAlive = false;
               unlucky.inDefense = false;
+              unlucky.eliminationCause = 'DAY_VOTE';
             }
           } else if (resolution === 'ELIMINATE_BOTH') {
             candidates.forEach(c => {
               c.isAlive = false;
               c.inDefense = false;
+              c.eliminationCause = 'DAY_VOTE';
             });
           }
         } else if (actionType === 'REVEAL_AND_CONFIRM_ROLE') {
@@ -567,17 +758,16 @@ export default function App() {
           const p = copy.players.find(x => x.id === payload.playerId);
           if (p) {
             p.isBot = true;
-            if (!p.name.includes('🤖')) {
-              p.name = `🤖 ${p.name}`;
-            }
+            if (!p.name.includes('🤖')) p.name = `🤖 ${p.name}`;
           }
         }
 
         copy.updatedAt = Date.now();
+        saveActiveRoomState(copy);
         return copy;
       });
     }
-  }, [room]);
+  }, [room, language, currentPlayerId]);
 
   // Join Room Handler for Mobile Player
   const handleJoinRoom = async (roomIdToJoin: string, playerName: string, avatar: string, token?: string) => {
@@ -716,9 +906,7 @@ export default function App() {
 
     setRoom(newRoomState);
     saveActiveRoomState(newRoomState);
-    setActiveScreen('PLAYING');
     setViewMode('HOST');
-    setIsRulesModalOpen(true);
     soundEngine.playGong();
 
     try {
@@ -734,7 +922,7 @@ export default function App() {
           players: newPlayers
         })
       });
-      connectToRoomSSE(newRoomId);
+      connectToRoomSSE(newRoomId, newHostToken);
     } catch (e) {
       console.warn('Backend creation failed, using local room state:', e);
     }
@@ -1014,6 +1202,11 @@ export default function App() {
             soundEngine.playTick();
           }}
           onGameCreated={handleGameCreated}
+          onProceedToConsole={() => {
+            setActiveScreen('PLAYING');
+            setViewMode('HOST');
+            setIsRulesModalOpen(true);
+          }}
           language={language}
           onSelectLanguage={setLanguage}
         />
@@ -1023,7 +1216,7 @@ export default function App() {
 
   return (
     <ErrorBoundary language={language} onRecover={() => dispatchAction('EMERGENCY_UNSTICK_RECOVERY')}>
-      <div className="min-h-screen bg-[#0a0a0c] text-[#e2e2e7] flex flex-col font-sans selection:bg-amber-500 selection:text-black" dir={language === 'en' ? 'ltr' : 'rtl'}>
+      <div className="min-h-screen bg-[#0b0d12] text-[#f4f6fa] flex flex-col font-sans selection:bg-[#e5a93c] selection:text-[#0b0d12]" dir={isRtlLanguage(language) ? 'rtl' : 'ltr'}>
       
       {/* Universal Top Header */}
       <Header
@@ -1148,7 +1341,7 @@ export default function App() {
             onRenamePlayer={(playerId, newName) => dispatchAction('RENAME_PLAYER', { playerId, newName })}
             onChangeRole={(playerId, newRole) => dispatchAction('CHANGE_ROLE', { playerId, role: newRole })}
             onReorderPlayers={(reordered) => dispatchAction('UPDATE_PLAYERS', { players: reordered })}
-            onUpdateHouseRules={(rules) => dispatchAction('UPDATE_HOUSE_RULES', { rules })}
+            onUpdateHouseRules={(rules) => dispatchAction('UPDATE_HOUSE_RULES', { houseRules: rules, rules })}
             onKillPlayer={(playerId) => dispatchAction('KILL_PLAYER', { playerId })}
             onRevivePlayer={(playerId) => dispatchAction('REVIVE_PLAYER', { playerId })}
             onSendToDefense={(playerId) => dispatchAction('SEND_TO_DEFENSE', { playerId })}
@@ -1156,9 +1349,10 @@ export default function App() {
             onResolveNight={(deadPlayerIds, mutedPlayerId, narrative, brokenShieldPlayerIds) => {
               void dispatchAction('RESOLVE_NIGHT', { deadPlayerIds, mutedPlayerId, narrative, brokenShieldPlayerIds });
             }}
-            onPublishChronicle={(text) => dispatchAction('PUBLISH_CHRONICLE', { text })}
+            onPublishChronicle={(text) => dispatchAction('PUBLISH_CHRONICLE', { chronicle: text, text })}
             onEliminatePlayer={(playerId) => dispatchAction('ELIMINATE_PLAYER', { playerId })}
             onClearDefense={() => dispatchAction('CLEAR_DEFENSE')}
+            onHostAction={(actionType, payload) => dispatchAction(actionType, payload)}
             onAddPlayer={(name, seatNumber, role) => dispatchAction('ADD_SINGLE_PLAYER', { name, seatNumber, role })}
             onResolveTie={(resolution, candidateIds) => dispatchAction('RESOLVE_VOTING_TIE', { resolution, candidateIds })}
             onDeleteGame={handleDeleteRunningGame}
@@ -1548,18 +1742,6 @@ export default function App() {
             isOpen={isUserStoriesOpen}
             onClose={() => setIsUserStoriesOpen(false)}
             language={language}
-          />
-        )}
-
-        {/* Join Room Modal (QR / Room Code / Nickname) */}
-        {isJoinModalOpen && (
-          <QRScannerModal
-            isOpen={isJoinModalOpen}
-            onClose={() => setIsJoinModalOpen(false)}
-            onJoinRoom={handleJoinRoom}
-            language={language}
-            initialRoomId={joinUrlParams.roomId || room?.roomId || ''}
-            initialToken={joinUrlParams.token || ''}
           />
         )}
 

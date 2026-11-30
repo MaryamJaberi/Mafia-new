@@ -144,7 +144,8 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
         onSetPhase('DAY_LAST_WORDS', room.dayNumber);
         break;
       case 'DAY_LAST_WORDS':
-        onSetPhase('NIGHT', room.dayNumber + 1);
+        // Keep dayNumber on entering NIGHT; RESOLVE_NIGHT increments dayNumber on entering the next Day
+        onSetPhase('NIGHT', room.dayNumber);
         break;
       default:
         break;
@@ -164,27 +165,43 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
     };
   }, [room.phase]);
 
-  // Win condition check considering Independents (Zodiac, Werewolf, Joker)
-  const livingPlayers = room.players.filter(p => p.isAlive);
-  const livingMafia = livingPlayers.filter(p => ROLE_DEFINITIONS[p.role]?.affiliation === 'MAFIA');
-  const livingCitizens = livingPlayers.filter(p => ROLE_DEFINITIONS[p.role]?.affiliation === 'CITIZEN');
-  const livingIndependents = livingPlayers.filter(p => ROLE_DEFINITIONS[p.role]?.affiliation === 'INDEPENDENT');
-  const livingNonMafia = livingPlayers.filter(p => ROLE_DEFINITIONS[p.role]?.affiliation !== 'MAFIA');
+  // Win condition check considering Independents (Zodiac, Werewolf, Joker, Dentist, Jack Sparrow, Nostradamus) & Custom Roles
+  const isPreGamePhase = ['SETUP', 'LOBBY', 'RULES_REVIEW', 'ROLE_DEAL'].includes(room.phase);
+  const getEffectiveAffiliation = (p: Player) => {
+    if (p.role === 'NOSTRADAMUS' && room.nostradamusSide) {
+      return room.nostradamusSide;
+    }
+    return p.customRoleAffiliation || ROLE_DEFINITIONS[p.role]?.affiliation || 'CITIZEN';
+  };
 
-  const hasHostileIndependent = livingIndependents.some(p => ['ZODIAC', 'WEREWOLF', 'JOKER'].includes(p.role));
+  const livingPlayers = room.players.filter(p => p.isAlive);
+  const livingMafia = livingPlayers.filter(p => getEffectiveAffiliation(p) === 'MAFIA');
+  const livingCitizens = livingPlayers.filter(p => getEffectiveAffiliation(p) === 'CITIZEN');
+  const livingIndependents = livingPlayers.filter(p => getEffectiveAffiliation(p) === 'INDEPENDENT');
+  const livingNonMafia = livingPlayers.filter(p => getEffectiveAffiliation(p) !== 'MAFIA');
+
+  const hasHostileIndependent = livingIndependents.some(p =>
+    ['ZODIAC', 'WEREWOLF', 'JOKER', 'DENTIST', 'JACK_SPARROW'].includes(p.role as string)
+  );
+  const jokerLynched = room.players.some(p => !p.isAlive && p.role === 'JOKER' && p.eliminationCause === 'DAY_VOTE');
+  const soloKiller1v1 =
+    livingMafia.length === 0 &&
+    livingCitizens.length <= 1 &&
+    livingIndependents.some(p => ['WEREWOLF', 'ZODIAC', 'DENTIST', 'JACK_SPARROW'].includes(p.role as string));
 
   // 1. Independent Victory:
-  const isIndependentVictory = room.phase !== 'LOBBY' && livingPlayers.length > 0 && (
+  const isIndependentVictory = !isPreGamePhase && room.players.length > 0 && (
     room.winner === 'INDEPENDENT' ||
-    (livingMafia.length === 0 && livingCitizens.length === 0 && livingIndependents.length > 0) ||
-    (livingMafia.length === 0 && livingCitizens.length <= 1 && livingIndependents.some(p => p.role === 'WEREWOLF'))
+    jokerLynched ||
+    soloKiller1v1 ||
+    (livingMafia.length === 0 && livingCitizens.length === 0 && livingIndependents.length > 0)
   );
 
   // 2. Mafia Victory: Mafia must equal or exceed ALL living opponents combined
-  const isMafiaVictory = !isIndependentVictory && room.phase !== 'LOBBY' && livingMafia.length > 0 && livingMafia.length >= livingNonMafia.length;
+  const isMafiaVictory = !isPreGamePhase && !isIndependentVictory && livingMafia.length > 0 && livingMafia.length >= livingNonMafia.length;
 
   // 3. Citizen Victory: All mafia dead AND no hostile independents remain
-  const isCitizenVictory = !isIndependentVictory && !isMafiaVictory && room.phase !== 'LOBBY' && room.players.length > 0 && livingMafia.length === 0 && !hasHostileIndependent;
+  const isCitizenVictory = !isPreGamePhase && !isIndependentVictory && !isMafiaVictory && room.players.length > 0 && livingMafia.length === 0 && !hasHostileIndependent;
 
   const showVictoryBanner = isMafiaVictory || isCitizenVictory || isIndependentVictory || room.phase === 'GAME_OVER';
 
@@ -621,6 +638,7 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
         onClose={() => setIsNightModalOpen(false)}
         room={room}
         onResolveNight={onResolveNight}
+        onHostAction={onHostAction}
         language={language}
       />
 

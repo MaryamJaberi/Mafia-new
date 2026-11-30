@@ -114,7 +114,7 @@ Execution Time: ${(report.executionDurationMs / 1000).toFixed(2)}s
   }) || [];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/90 backdrop-blur-md animate-in fade-in duration-200" dir={isFa ? 'rtl' : 'ltr'}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/90 backdrop-blur-md animate-in fade-in duration-200" dir={language === 'fa' || language === 'ar' ? 'rtl' : 'ltr'}>
       <div className="bg-[#0c0d12] border border-white/10 rounded-3xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
         
         {/* Header */}
@@ -331,7 +331,7 @@ Execution Time: ${(report.executionDurationMs / 1000).toFixed(2)}s
 
                 <div className="border border-white/5 rounded-2xl overflow-hidden bg-neutral-900/50">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-xs text-right" dir={isFa ? 'rtl' : 'ltr'}>
+                    <table className="w-full text-xs text-right" dir={language === 'fa' || language === 'ar' ? 'rtl' : 'ltr'}>
                       <thead className="bg-neutral-800/80 text-slate-400 border-b border-white/10 font-bold">
                         <tr>
                           <th className="p-3">#</th>

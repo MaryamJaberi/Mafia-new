@@ -56,14 +56,18 @@ export const VotingManager: React.FC<VotingManagerProps> = ({
       setSuspectVotes({});
     } else if (action === 'NO_ELIMINATION') {
       soundEngine.playTick();
-      onClearDefense();
+      if (!onResolveTie) onClearDefense();
     } else if (action === 'RANDOM_DRAW') {
       soundEngine.playGunshot();
-      const unlucky = topVotedPlayers[Math.floor(Math.random() * topVotedPlayers.length)];
-      if (unlucky) onEliminatePlayer(unlucky.id);
+      if (!onResolveTie) {
+        const unlucky = topVotedPlayers[Math.floor(Math.random() * topVotedPlayers.length)];
+        if (unlucky) onEliminatePlayer(unlucky.id);
+      }
     } else if (action === 'ELIMINATE_BOTH') {
       soundEngine.playGunshot();
-      topVotedPlayers.forEach(p => onEliminatePlayer(p.id));
+      if (!onResolveTie) {
+        topVotedPlayers.forEach(p => onEliminatePlayer(p.id));
+      }
     }
 
     if (onResolveTie) {

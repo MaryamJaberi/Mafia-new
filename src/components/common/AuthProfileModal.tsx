@@ -151,7 +151,7 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
       <div 
         className="relative w-full max-w-md bg-[#0d121d] border border-amber-500/30 rounded-2xl p-6 shadow-2xl text-slate-100 overflow-hidden"
-        dir={isEn ? 'ltr' : 'rtl'}
+        dir={language === 'fa' || language === 'ar' ? 'rtl' : 'ltr'}
       >
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-5">

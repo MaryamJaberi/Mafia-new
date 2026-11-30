@@ -17,8 +17,18 @@ interface VotingDefenseModalProps {
   onCloseVoting: () => void;
   onKillPlayer: (playerId: string) => void;
   onResolveTie?: (resolution: 'REVOTE' | 'NO_ELIMINATION' | 'RANDOM_DRAW' | 'ELIMINATE_BOTH', candidateIds: string[]) => void;
+  onHostAction?: (actionType: string, payload?: any) => void;
   language?: Language;
 }
+
+const LAST_MOVE_CARDS = [
+  { id: 'face_off', fa: 'تغییر چهره (Face-Off)', en: 'Face-Off', ar: 'تغيير الوجه (Face-Off)', tr: 'Yüz Değiştirme (Face-Off)' },
+  { id: 'final_shot', fa: 'شلیک نهایی (Final Shot)', en: 'Final Shot', ar: 'الطلقة الأخيرة (Final Shot)', tr: 'Son Atış (Final Shot)' },
+  { id: 'silence_lambs', fa: 'سکوت بره‌ها (Silence)', en: 'Silence of the Lambs', ar: 'صمت الحملان', tr: 'Kuzuların Sessizliği' },
+  { id: 'beautiful_mind', fa: 'ذهن زیبا (Beautiful Mind)', en: 'Beautiful Mind', ar: 'العقل الجميل', tr: 'Akıl Oyunları' },
+  { id: 'green_path', fa: 'مسیر سبز (Green Mile)', en: 'Green Mile', ar: 'المسار الأخضر', tr: 'Yeşil Yol' },
+  { id: 'handcuffs', fa: 'دستبند (Handcuffs)', en: 'Handcuffs', ar: 'الأصفاد', tr: 'Kelepçe' },
+];
 
 export const VotingDefenseModal: React.FC<VotingDefenseModalProps> = ({
   isOpen,
@@ -29,6 +39,7 @@ export const VotingDefenseModal: React.FC<VotingDefenseModalProps> = ({
   onCloseVoting,
   onKillPlayer,
   onResolveTie,
+  onHostAction,
   language = 'fa'
 }) => {
   const activeLang = language || 'fa';
@@ -39,9 +50,19 @@ export const VotingDefenseModal: React.FC<VotingDefenseModalProps> = ({
   const [manualVoteCount, setManualVoteCount] = useState<number>(0);
   const [defenseTimer, setDefenseTimer] = useState<number>(45);
   const [isDefenseTimerRunning, setIsDefenseTimerRunning] = useState<boolean>(false);
+  // 2-step confirmation for destructive executions / tie-breaks
+  const [pendingConfirmKey, setPendingConfirmKey] = useState<string | null>(null);
+  // Terrorist/Hunter retaliation modal state
+  const [retaliatingPlayer, setRetaliatingPlayer] = useState<Player | null>(null);
+  const [retaliationTargetId, setRetaliationTargetId] = useState<string>('');
+  // Last Move Card & Mayor Veto state
+  const [drawnCard, setDrawnCard] = useState<string | null>(null);
+  const [mayorVetoMessage, setMayorVetoMessage] = useState<string | null>(null);
 
   const livingPlayers = room.players.filter(p => p.isAlive);
   const livingCount = livingPlayers.length;
+  const livingMayor = livingPlayers.find(p => p.role === 'MAYOR');
+  const mayorVetoUsed = Boolean((room.abilityUsage?.['MAYOR_VETO'] || 0) >= 1);
   // Stage 1 (Defense Entry Threshold): Math.ceil(livingCount / 2)
   const defenseEntryThreshold = Math.ceil(livingCount / 2);
   // Stage 2 (Exit / Elimination Threshold): Math.floor(livingCount / 2) + 1
@@ -50,8 +71,9 @@ export const VotingDefenseModal: React.FC<VotingDefenseModalProps> = ({
 
   const votingState = (room as any).votingState;
   const isVoteOpen = votingState?.isOpen || false;
+  const onlineYesVotes = Object.values(votingState?.votes || {}).filter(Boolean).length;
   const currentTarget = room.players.find(p => p.id === (votingState?.targetPlayerId || selectedTargetId));
-  const defenseCandidates = room.players.filter(p => p.inDefense || votingState?.defenseCandidates?.includes(p.id));
+  const defenseCandidates = room.players.filter(p => p.isAlive && (p.inDefense || votingState?.defenseCandidates?.includes(p.id)));
 
   // Audio timer ticker with beeps
   useEffect(() => {
@@ -75,12 +97,15 @@ export const VotingDefenseModal: React.FC<VotingDefenseModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleStartVoteSession = (stage: 'DEFENSE_ENTRY' | 'EXIT_VOTE') => {
-    if (!selectedTargetId) return;
+  const handleStartVoteSession = (stage: 'DEFENSE_ENTRY' | 'EXIT_VOTE', explicitTargetId?: string) => {
+    const targetId = explicitTargetId || selectedTargetId;
+    if (!targetId) return;
     soundEngine.playTick();
+    setSelectedTargetId(targetId);
     setActiveStage(stage);
     setManualVoteCount(0);
-    onStartVoting(selectedTargetId, stage);
+    setPendingConfirmKey(null);
+    onStartVoting(targetId, stage);
   };
 
   const handleApplyVotesAndClose = () => {
@@ -90,8 +115,40 @@ export const VotingDefenseModal: React.FC<VotingDefenseModalProps> = ({
   };
 
   const handleEliminatePlayer = (pId: string) => {
+    const confirmKey = `kill_${pId}`;
+    if (pendingConfirmKey !== confirmKey) {
+      setPendingConfirmKey(confirmKey);
+      return;
+    }
+    setPendingConfirmKey(null);
+    const victim = room.players.find(p => p.id === pId);
     soundEngine.playGunshot();
     onKillPlayer(pId);
+    // If Terrorist or Hunter is lynched, trigger Dead-Man's Retaliation picker
+    if (victim && (victim.role === 'TERRORIST' || victim.role === 'HUNTER')) {
+      setRetaliatingPlayer(victim);
+      setRetaliationTargetId('');
+    }
+  };
+
+  const handleMayorVeto = () => {
+    if (!livingMayor || mayorVetoUsed) return;
+    soundEngine.playGong();
+    onHostAction?.('CLEAR_DEFENSE', {});
+    onHostAction?.('UPDATE_GOD_META', { abilityUsage: { MAYOR_VETO: 1 } });
+    setMayorVetoMessage(t.mayorVetoDone || 'شهردار خروج را وتو کرد!');
+  };
+
+  const handleDrawRandomLastMoveCard = () => {
+    soundEngine.playTick();
+    const card = LAST_MOVE_CARDS[Math.floor(Math.random() * LAST_MOVE_CARDS.length)];
+    const cardLabel = card[activeLang] || card.fa;
+    setDrawnCard(cardLabel);
+    if (selectedTargetId) {
+      onHostAction?.('UPDATE_GOD_META', {
+        lastMoveCardDrawn: { cardId: card.id, cardName: cardLabel, playerId: selectedTargetId, dayNumber: room.dayNumber }
+      });
+    }
   };
 
   return (
@@ -125,17 +182,17 @@ export const VotingDefenseModal: React.FC<VotingDefenseModalProps> = ({
             <span className="font-black text-white text-sm">{livingCount} {t.playersCount || "players"}</span>
           </div>
 
-          <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col justify-between">
+          <div className="p-3 rounded-2xl bg-[#e5a93c]/10 border border-[#e5a93c]/30 flex flex-col justify-between">
             <div className="flex items-center justify-between">
-              <span className="text-amber-300">حد نصاب دفاع:</span>
-              <span className="font-black text-amber-400 text-sm">
-                {defenseEntryThreshold} رأی <span className="text-[10px] text-amber-200">(ceil(n/2))</span>
+              <span className="text-[#e5a93c]">{t.voteThresholdDefense || 'حد نصاب دفاعیه'}:</span>
+              <span className="font-black text-[#e5a93c] text-sm font-tabular">
+                <bdi dir="ltr">{defenseEntryThreshold}</bdi> {t.votesCountLabel || 'رأی'}
               </span>
             </div>
-            <div className="flex items-center justify-between mt-1 pt-1 border-t border-amber-500/20 text-[11px]">
-              <span className="text-rose-300">حد نصاب خروج:</span>
-              <span className="font-black text-rose-400">
-                {exitVoteThreshold} رأی <span className="text-[9px] text-rose-200">(floor(n/2)+1)</span>
+            <div className="flex items-center justify-between mt-1 pt-1 border-t border-[#e5a93c]/20 text-[11px]">
+              <span className="text-rose-300">{t.voteThresholdExit || 'حد نصاب خروج'}:</span>
+              <span className="font-black text-rose-400 font-tabular">
+                <bdi dir="ltr">{exitVoteThreshold}</bdi> {t.votesCountLabel || 'رأی'}
               </span>
             </div>
           </div>
@@ -322,27 +379,126 @@ export const VotingDefenseModal: React.FC<VotingDefenseModalProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
-                        onClick={() => {
-                          setSelectedTargetId(c.id);
-                          handleStartVoteSession('EXIT_VOTE');
-                        }}
-                        className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs transition-all cursor-pointer"
+                        onClick={() => handleStartVoteSession('EXIT_VOTE', c.id)}
+                        className="px-3 py-2 min-h-[40px] rounded-xl bg-[#e5a93c] hover:brightness-110 text-[#0b0d12] font-extrabold text-xs transition-all cursor-pointer"
                       >
-                        رأی‌گیری خروج 🗳️
+                        {t.startExitVote || 'رأی‌گیری خروج 🗳️'}
                       </button>
+                      {c.role === 'ARMORED' && c.hasShield !== false && (
+                        <button
+                          onClick={() => {
+                            soundEngine.playTick();
+                            onHostAction?.('UPDATE_PLAYERS', {
+                              players: room.players.map(pl => pl.id === c.id ? { ...pl, hasShield: false, inDefense: false } : pl)
+                            });
+                          }}
+                          className="px-3 py-2 min-h-[40px] rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/40 text-teal-200 font-bold text-xs cursor-pointer"
+                        >
+                          🛡️ {t.armoredVestBreakBtn || 'شکستن جلیقه'}
+                        </button>
+                      )}
                       <button
                         onClick={() => handleEliminatePlayer(c.id)}
-                        className="px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs transition-all flex items-center gap-1 cursor-pointer"
+                        className={`px-3 py-2 min-h-[40px] rounded-xl font-extrabold text-xs transition-all flex items-center gap-1 cursor-pointer ${
+                          pendingConfirmKey === `kill_${c.id}`
+                            ? 'bg-rose-500 text-white ring-2 ring-rose-300'
+                            : 'bg-rose-600/80 hover:bg-rose-600 text-white'
+                        }`}
                       >
                         <Skull className="w-3.5 h-3.5" />
-                        <span>اعدام و خروج</span>
+                        <span>
+                          {pendingConfirmKey === `kill_${c.id}`
+                            ? (t.confirmActionPrompt || 'تأیید نهایی؟')
+                            : (t.eliminate || 'اعدام و خروج')}
+                        </span>
                       </button>
                     </div>
                   </div>
                 ))}
               </div>
+
+              {/* Special Day-Phase Host Controls: Mayor Veto + Last Move Card + Online Vote Tally */}
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10">
+                {livingMayor && (
+                  <button
+                    onClick={handleMayorVeto}
+                    disabled={mayorVetoUsed}
+                    className={`px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-extrabold border transition-all cursor-pointer ${
+                      mayorVetoUsed
+                        ? 'bg-white/5 border-white/10 text-slate-500 cursor-not-allowed'
+                        : 'bg-teal-500/15 hover:bg-teal-500/25 border-teal-500/40 text-teal-200'
+                    }`}
+                  >
+                    🏛️ {t.mayorVetoBtn || 'وتوی شهردار'} {mayorVetoUsed ? '✓' : ''}
+                  </button>
+                )}
+                <button
+                  onClick={handleDrawRandomLastMoveCard}
+                  className="px-3.5 py-2 min-h-[40px] rounded-xl bg-[#e5a93c]/15 hover:bg-[#e5a93c]/25 border border-[#e5a93c]/35 text-[#e5a93c] text-xs font-extrabold cursor-pointer"
+                >
+                  🃏 {t.lastMoveCardPick || 'کارت حرکت آخر'}
+                </button>
+                {onlineYesVotes > 0 && (
+                  <span className="ui-pill text-teal-300 border-teal-500/30">
+                    {t.liveVoteTally || 'شمارش زنده'}: <bdi dir="ltr" className="font-tabular">{onlineYesVotes}</bdi>
+                  </span>
+                )}
+              </div>
+
+              {mayorVetoMessage && (
+                <div className="p-3 rounded-xl bg-teal-500/15 border border-teal-500/40 text-teal-200 text-xs font-bold">
+                  🏛️ {mayorVetoMessage}
+                </div>
+              )}
+
+              {drawnCard && (
+                <div className="p-3 rounded-xl bg-[#e5a93c]/15 border border-[#e5a93c]/40 text-[#e5a93c] text-xs font-bold flex items-center justify-between">
+                  <span>🃏 {t.lastMoveCardTitle || 'کارت حرکت آخر'}: <strong>{drawnCard}</strong></span>
+                  <button onClick={() => setDrawnCard(null)} className="text-slate-400 hover:text-white cursor-pointer">✕</button>
+                </div>
+              )}
+
+              {/* Terrorist / Hunter Dead-Man's Trigger Retaliation Panel */}
+              {retaliatingPlayer && (
+                <div className="p-4 rounded-2xl bg-rose-950/50 border border-rose-500/50 space-y-3">
+                  <div className="text-xs font-black text-rose-300">
+                    💣 {t.terroristDetonateTitle || 'انتقام تروریست / شکارچی'} — {retaliatingPlayer.name}
+                  </div>
+                  <p className="text-[11px] text-rose-200/80">{t.terroristDetonateDesc || 'یک بازیکن زنده را برای خروج همزمان انتخاب کنید:'}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <select
+                      value={retaliationTargetId}
+                      onChange={(e) => setRetaliationTargetId(e.target.value)}
+                      className="ui-input px-3 py-2 text-xs flex-1 min-w-[160px]"
+                    >
+                      <option value="">-- {t.selectPlayer || 'انتخاب بازیکن'} --</option>
+                      {livingPlayers.filter(p => p.id !== retaliatingPlayer.id).map(p => (
+                        <option key={p.id} value={p.id}>{p.name} (#{p.seatNumber})</option>
+                      ))}
+                    </select>
+                    <button
+                      disabled={!retaliationTargetId}
+                      onClick={() => {
+                        if (!retaliationTargetId) return;
+                        soundEngine.playGunshot();
+                        onKillPlayer(retaliationTargetId);
+                        setRetaliatingPlayer(null);
+                      }}
+                      className="px-4 py-2 min-h-[40px] rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white font-extrabold text-xs cursor-pointer"
+                    >
+                      💥 {t.confirmActionPrompt || 'تأیید'}
+                    </button>
+                    <button
+                      onClick={() => setRetaliatingPlayer(null)}
+                      className="px-3 py-2 min-h-[40px] rounded-xl bg-white/10 text-slate-300 text-xs font-bold cursor-pointer"
+                    >
+                      {t.cancel || 'انصراف'}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Tie-Break Resolution Controls (When 2+ candidates are in defense or tied) */}
               {defenseCandidates.length >= 2 && onResolveTie && (

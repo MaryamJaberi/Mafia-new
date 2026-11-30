@@ -1,5 +1,6 @@
 import { RoleDefinition, RoleId, RoleAffiliation, RoleActDetail, Language } from '../types/mafia';
 import { ROLE_DEFINITIONS } from './scenarios';
+import { getLocalizedRoleName, getLocalizedAffiliation } from './scenarioLocalization';
 
 export interface RoleLocalizedContent {
   name: string;
@@ -1051,13 +1052,15 @@ export function getCompleteRoleInfo(roleId: string, language: Language) {
   const baseDef = ROLE_DEFINITIONS[roleId] || ROLE_DEFINITIONS['CITIZEN_SIMPLE'];
   const langKey = language === 'fa' ? 'fa' : 'en';
   const customRole = COMPLETE_ROLES_DATABASE[roleId]?.[langKey];
+  const localizedNameFromMap = getLocalizedRoleName(baseDef.id, language);
+  const localizedAffFromMap = getLocalizedAffiliation(baseDef.affiliation, language);
 
   if (customRole) {
     return {
       ...baseDef,
       id: baseDef.id,
-      localizedName: customRole.name,
-      localizedAffiliation: customRole.affiliationLabel,
+      localizedName: language === 'fa' || language === 'en' ? customRole.name : localizedNameFromMap,
+      localizedAffiliation: language === 'fa' || language === 'en' ? customRole.affiliationLabel : localizedAffFromMap,
       localizedDescription: customRole.description,
       localizedActs: customRole.acts,
       localizedExceptions: customRole.exceptions,
@@ -1066,14 +1069,23 @@ export function getCompleteRoleInfo(roleId: string, language: Language) {
     };
   }
 
-  // Fallback for roles not explicitly mapped
-  const isEn = language === 'en';
+  // Fallback for roles not explicitly mapped — supports all 4 languages cleanly
+  const isFa = language === 'fa';
+  const defaultDesc =
+    language === 'ar'
+      ? 'دور تكتيكي خاص يؤدي مهامه في مراحل النهار والليل وفق قواعد السيناريو.'
+      : language === 'tr'
+        ? 'Senaryo kurallarına göre gündüz ve gece aşamalarında özel taktiksel görevler üstlenir.'
+        : isFa
+          ? baseDef.descriptionKey
+          : 'Key operative fulfilling specific tactical responsibilities in the city during Day and Night phases.';
+
   return {
     ...baseDef,
     id: baseDef.id,
-    localizedName: isEn ? (baseDef.id.replace(/_/g, ' ')) : (baseDef.nameKey || baseDef.id),
-    localizedAffiliation: isEn ? (baseDef.affiliation === 'MAFIA' ? 'Mafia' : baseDef.affiliation === 'INDEPENDENT' ? 'Independent' : 'Citizen') : (baseDef.affiliation === 'MAFIA' ? 'تیم مافیا' : baseDef.affiliation === 'INDEPENDENT' ? 'نقش مستقل' : 'تیم شهروند'),
-    localizedDescription: isEn ? `Key operative fulfilling specific tactical responsibilities in the city during Day and Night phases.` : baseDef.descriptionKey,
+    localizedName: localizedNameFromMap || baseDef.id.replace(/_/g, ' '),
+    localizedAffiliation: localizedAffFromMap,
+    localizedDescription: defaultDesc,
     localizedActs: baseDef.acts || [],
     localizedExceptions: baseDef.exceptions || []
   };

@@ -240,7 +240,13 @@ export function getLocalizedCellDetail(
   lang: Language
 ): string {
   if (lang === 'fa' || !originalText) {
-    return originalText || (lang === 'fa' ? 'هیچ تلاقی مستقیمی ندارند.' : 'No direct interaction.');
+    const emptyMap: Record<Language, string> = {
+      fa: 'هیچ تلاقی مستقیمی ندارند.',
+      en: 'No direct interaction.',
+      ar: 'لا يوجد تفاعل مباشر.',
+      tr: 'Doğrudan bir etkileşim yok.'
+    };
+    return originalText || emptyMap[lang] || emptyMap.en;
   }
 
   const roleAName = getLocalizedRoleName(roleAId, lang);

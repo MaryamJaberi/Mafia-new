@@ -60,7 +60,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xl animate-in fade-in duration-150">
       <div 
         className="relative w-full max-w-md bg-[#0a0b10] border-2 border-rose-600/40 rounded-3xl p-6 sm:p-7 shadow-2xl shadow-rose-950/60 overflow-hidden text-right font-sans"
-        dir={isEn ? 'ltr' : 'rtl'}
+        dir={language === 'fa' || language === 'ar' ? 'rtl' : 'ltr'}
       >
         {/* Subtle Classified Red Laser Line */}
         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-rose-500 to-transparent" />

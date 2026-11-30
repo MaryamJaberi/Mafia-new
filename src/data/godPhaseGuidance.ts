@@ -392,7 +392,7 @@ export const GOD_PHASE_SCRIPTS: Record<Language, Partial<Record<GamePhase, GodPh
     NIGHT: {
       phase: 'NIGHT',
       phaseTitle: 'مرحلة الليل السرية واستعلامات الأدوار',
-      badge: 'فاز الليل',
+      badge: 'مرحلة الليل',
       stepNumber: 1,
       objective: 'إطلاق النار للمافيا، حماية الطبيب، وتحقيق المحقق',
       whatToSay: [
@@ -408,7 +408,7 @@ export const GOD_PHASE_SCRIPTS: Record<Language, Partial<Record<GamePhase, GodPh
     DAY_DISCUSSION: {
       phase: 'DAY_DISCUSSION',
       phaseTitle: 'نقاش النهار والكلمات الدورية',
-      badge: 'فاز النهار',
+      badge: 'مرحلة النهار',
       stepNumber: 2,
       objective: 'إعلان ضحايا الليل وبدء أدوار التحدث الرسمية',
       whatToSay: [

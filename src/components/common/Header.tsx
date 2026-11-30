@@ -93,6 +93,7 @@ export const Header: React.FC<HeaderProps> = ({
   const [isLangMenuOpen, setIsLangMenuOpen] = useState(false);
   const [copiedRoom, setCopiedRoom] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [confirmNewGame, setConfirmNewGame] = useState(false);
   const langMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -330,16 +331,31 @@ export const Header: React.FC<HeaderProps> = ({
               </span>
             )}
 
-            {/* New Game */}
+            {/* New Game (P1 Fix: requires 2-step tap confirmation so accidental tap never wipes match) */}
             {viewMode === 'HOST' && (
               <button
                 id="btn-new-game"
-                onClick={onNewGame}
-                className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 hover:text-white border border-white/10 text-xs transition-all flex items-center gap-1 cursor-pointer"
+                onClick={() => {
+                  if (confirmNewGame) {
+                    setConfirmNewGame(false);
+                    onNewGame();
+                  } else {
+                    soundEngine.playTick();
+                    setConfirmNewGame(true);
+                    setTimeout(() => setConfirmNewGame(false), 3500);
+                  }
+                }}
+                className={`p-2 sm:px-2.5 sm:py-1.5 min-h-[36px] rounded-lg border text-xs transition-all flex items-center gap-1 cursor-pointer ${
+                  confirmNewGame
+                    ? 'bg-[#e5a93c] text-[#0b0d12] border-[#e5a93c] font-black'
+                    : 'bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 hover:text-white border-white/10'
+                }`}
                 title={t.createGame}
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span className="hidden md:inline text-xs font-bold">{t.createGame}</span>
+                <span className="hidden md:inline text-xs font-bold">
+                  {confirmNewGame ? (t.confirmActionPrompt || 'تأیید؟') : t.createGame}
+                </span>
               </button>
             )}
 
@@ -368,7 +384,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Delete / Terminate Running Game Confirmation Modal */}
       {showDeleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-in fade-in duration-150">
-          <div className="relative w-full max-w-md bg-[#0a0c14] border-2 border-rose-500/50 rounded-3xl p-6 sm:p-7 shadow-2xl shadow-rose-950/70 overflow-hidden text-right" dir={isRtlLanguage(language) ? 'rtl' : 'ltr'}>
+          <div className="relative w-full max-w-md bg-[#131722] border border-rose-500/45 rounded-3xl p-6 sm:p-7 shadow-2xl overflow-hidden text-start" dir={isRtlLanguage(language) ? 'rtl' : 'ltr'}>
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-rose-500 to-transparent" />
             <div className="flex items-start gap-4 mb-4">
               <div className="w-12 h-12 rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shrink-0">

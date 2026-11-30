@@ -247,18 +247,19 @@ export const AccusationGraphView: React.FC<AccusationGraphViewProps> = ({
               const ctrlX = (edge.from.x + edge.to.x) / 2 + normX * curvature;
               const ctrlY = (edge.from.y + edge.to.y) / 2 + normY * curvature;
 
-              // Dynamic stroke width & opacity
+              // Dynamic stroke width & semantic color (Brass for mutual duel, Crimson for one-sided)
+              const hasReverse = edges.some(e => e.accuser.id === edge.target.id && e.target.id === edge.accuser.id);
               let strokeWidth = 1.8;
-              let strokeColor = '#f43f5e';
+              let strokeColor = hasReverse ? '#e5a93c' : '#e11d48';
               let markerId = 'url(#arrow-red-thin)';
 
               if (edge.count >= 7) {
                 strokeWidth = 5.5;
-                strokeColor = '#dc2626';
+                strokeColor = hasReverse ? '#f59e0b' : '#dc2626';
                 markerId = 'url(#arrow-red-thick)';
               } else if (edge.count >= 3) {
                 strokeWidth = 3.2;
-                strokeColor = '#e11d48';
+                strokeColor = hasReverse ? '#e5a93c' : '#e11d48';
                 markerId = 'url(#arrow-red-medium)';
               }
 
@@ -279,7 +280,7 @@ export const AccusationGraphView: React.FC<AccusationGraphViewProps> = ({
                   {/* Accusation count badge on edge midpoint */}
                   {edge.count > 1 && (
                     <g transform={`translate(${(edge.from.x + edge.to.x) / 2 + normX * (curvature * 0.7)}, ${(edge.from.y + edge.to.y) / 2 + normY * (curvature * 0.7)})`}>
-                      <circle r="9" fill="#0a0a0c" stroke={strokeColor} strokeWidth="1.5" />
+                      <circle r="9" fill="#0b0d12" stroke={strokeColor} strokeWidth="1.5" />
                       <text
                         textAnchor="middle"
                         dy="3.5"
@@ -295,33 +296,35 @@ export const AccusationGraphView: React.FC<AccusationGraphViewProps> = ({
               );
             })}
 
-            {/* Render Player Nodes */}
+            {/* Render Player Nodes (Creative DataViz Pillar 4: area-scaled radius & desaturated dead nodes) */}
             {players.map((player) => {
               const pos = nodePositions.get(player.id) || { x: center, y: center, angle: 0 };
               const isSelected = selectedNodeId === player.id;
               const isConnecting = connectStartId === player.id;
               const totalGiven = matrixData.totalGivenByPlayer[player.id] || 0;
               const totalReceived = matrixData.totalReceivedByPlayer[player.id] || 0;
+              const scaledRadius = Math.min(34, 21 + Math.sqrt(totalReceived) * 3.5);
 
               return (
                 <g
                   key={player.id}
                   transform={`translate(${pos.x}, ${pos.y})`}
                   onClick={() => handleNodeClick(player.id)}
+                  opacity={player.isAlive ? 1 : 0.45}
                   className="cursor-pointer transition-transform hover:scale-110"
                 >
                   {/* Outer ring */}
                   <circle
-                    r={isSelected || isConnecting ? 28 : 24}
-                    fill="#0f0f12"
+                    r={isSelected || isConnecting ? scaledRadius + 4 : scaledRadius}
+                    fill="#131722"
                     stroke={
                       isConnecting
-                        ? '#f59e0b'
+                        ? '#e5a93c'
                         : isSelected
-                        ? '#f59e0b'
+                        ? '#e5a93c'
                         : totalReceived > 3
                         ? '#e11d48'
-                        : '#2e2e38'
+                        : '#2e364a'
                     }
                     strokeWidth={isSelected || isConnecting ? 3 : 2}
                     filter={isSelected ? 'url(#glow)' : undefined}

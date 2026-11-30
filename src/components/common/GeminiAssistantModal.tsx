@@ -174,7 +174,7 @@ export const GeminiAssistantModal: React.FC<GeminiAssistantModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
       <div 
         className="relative w-full max-w-2xl bg-[#0b0f19] border border-amber-500/30 rounded-2xl shadow-2xl flex flex-col h-[85vh] text-slate-100 overflow-hidden"
-        dir="rtl"
+        dir={language === 'fa' || language === 'ar' ? 'rtl' : 'ltr'}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10 bg-[#070a11]">

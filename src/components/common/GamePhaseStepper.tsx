@@ -53,7 +53,7 @@ export const GamePhaseStepper: React.FC<GamePhaseStepperProps> = ({
   const activeIndex = getActiveIndex(currentPhase);
 
   return (
-    <div className="w-full bg-[#0d0d12] border-y border-white/10 px-2 sm:px-4 py-2 overflow-x-auto no-scrollbar" dir={isEn ? 'ltr' : 'rtl'}>
+    <div className="w-full bg-[#0d0d12] border-y border-white/10 px-2 sm:px-4 py-2 overflow-x-auto no-scrollbar" dir={language === 'fa' || language === 'ar' ? 'rtl' : 'ltr'}>
       <div className="flex items-center min-w-max mx-auto justify-center gap-1 sm:gap-2">
         {steps.map((step, idx) => {
           const isCurrent = idx === activeIndex;

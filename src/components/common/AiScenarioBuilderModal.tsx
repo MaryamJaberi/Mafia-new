@@ -279,7 +279,7 @@ Please apply these updates and return the revised, balanced scenario with full c
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/90 backdrop-blur-md overflow-hidden animate-in fade-in duration-200" dir={isEn ? 'ltr' : 'rtl'}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/90 backdrop-blur-md overflow-hidden animate-in fade-in duration-200" dir={language === 'fa' || language === 'ar' ? 'rtl' : 'ltr'}>
       <div className="relative w-full max-w-5xl h-[92vh] max-h-[920px] bg-[#0d0d16] border border-amber-500/30 rounded-3xl flex flex-col shadow-2xl overflow-hidden text-white">
         
         {/* Header */}

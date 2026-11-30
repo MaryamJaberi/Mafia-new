@@ -666,10 +666,11 @@ export function autoTranslateScenario(scenario: Scenario, targetLang: Language):
   });
 
   // Unique lists with counts for clean summaries
+  const listSep = targetLang === 'fa' || targetLang === 'ar' ? '، ' : ', ';
   const countRoles = (list: string[]) => {
     const counts: Record<string, number> = {};
     list.forEach(item => counts[item] = (counts[item] || 0) + 1);
-    return Object.entries(counts).map(([name, count]) => count > 1 ? `${count} × ${name}` : name).join('، ');
+    return Object.entries(counts).map(([name, count]) => count > 1 ? `${count} × ${name}` : name).join(listSep);
   };
 
   const mafiaStr = countRoles(mafiaRoles);
@@ -737,7 +738,8 @@ export function autoTranslateText(text: string, targetLang: Language): string {
 
   for (const [phrase, dict] of Object.entries(phrases)) {
     if (text.includes(phrase)) {
-      return text.replace(new RegExp(phrase, 'g'), dict[targetLang]);
+      const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return text.replace(new RegExp(escaped, 'g'), dict[targetLang]);
     }
   }
 

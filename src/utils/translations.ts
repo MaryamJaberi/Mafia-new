@@ -571,7 +571,61 @@ export const translations: Record<Language, Record<string, string>> = {
     pwaAndroidStep2: 'گزینه Install app یا Add to Home screen را بزنید.',
     pwaBenefit1: 'عملکرد سریع و تمام‌صفحه',
     pwaBenefit2: 'پشتیبانی آفلاین و ذخیره لوکال',
-    pwaClose: 'بستن'
+    pwaClose: 'بستن',
+    // Added missing & upgraded keys (i18n audit + 10-agent playtest)
+    language: 'زبان',
+    title: 'لینک جلسه آنلاین',
+    subtitle: 'اتصال سریع بازیکنان به اتاق صوتی/تصویری',
+    save: 'ذخیره',
+    alive: 'زنده',
+    eliminated: 'حذف‌شده',
+    foul: 'تخلف',
+    tabRuleSearch: 'جستجوی قوانین',
+    gameProfile: 'پروفایل و قوانین بازی',
+    gameProfileDesc: 'تنظیمات اتاق، سناریو و قوانین توافقی',
+    scenarioTable17: 'جدول ماتریس ۱۷ سناریو',
+    scenarioTable17Desc: 'مقایسه تداخل نقش‌ها در تمام سناریوها',
+    tableRules: 'قوانین میز',
+    tableRulesDesc: 'قوانین توافقی شلیک، خودنجات و کارت آخر',
+    ruleSearchDesc: 'جستجوی سریع قوانین، نقش‌ها و استثناها',
+    targetShootConfirm: 'ثبت اتهام علیه این بازیکن؟',
+    accusationReflectNote: 'اتهام شما در ماتریس و گراف تعاملات ثبت می‌شود.',
+    confirmAccuseBtn: 'ثبت اتهام',
+    qrCodeRoomTitle: 'کد QR ورود به اتاق',
+    copyDirectLink: 'کپی لینک مستقیم',
+    seatLabel: 'صندلی',
+    allDays: 'همه روزها',
+    dayLabel: 'روز',
+    mayorVetoBtn: 'وتوی شهردار (لغو خروج)',
+    mayorVetoDone: 'شهردار خروج را وتو کرد!',
+    armoredVestBreakBtn: 'شکستن جلیقه زره‌پوش (زنده می‌ماند)',
+    terroristDetonateTitle: 'انتقام تروریست / شکارچی',
+    terroristDetonateDesc: 'یک بازیکن زنده را برای خروج همزمان انتخاب کنید:',
+    lastMoveCardTitle: 'کارت حرکت آخر',
+    lastMoveCardPick: 'کشیدن کارت حرکت آخر',
+    jokerDayWinBanner: 'برد فوری و مستقل جوکر! شهر به جوکر رأی خروج داد.',
+    holdToRevealRole: 'برای مشاهده نقش نگه دارید یا لمس کنید',
+    tapToHideRole: 'لمس برای مخفی‌سازی مجدد (پنهان خودکار تا ۵ ثانیه)',
+    stealthProtected: 'قفل ضدنگاه فعال است',
+    confirmActionPrompt: 'برای تأیید دوباره لمس کنید',
+    newGameConfirmTitle: 'شروع مسابقه جدید؟',
+    newGameConfirmDesc: 'وضعیت اتاق فعلی پاک شده و یک اتاق تازه ساخته می‌شود.',
+    voteThresholdDefense: 'حد نصاب دفاعیه',
+    voteThresholdExit: 'حد نصاب خروج',
+    votesCountLabel: 'تعداد آرا',
+    liveVoteTally: 'شمارش زنده آرا',
+    drunkBlockedBadge: 'مست / بلاک‌شده',
+    ammoRemaining: 'فشنگ باقی‌مانده',
+    selfSaveUsed: 'خودنجات مصرف شد',
+    graveyardInquiryBtn: 'استعلام وضعیت قبرستان',
+    nostradamusSideLabel: 'جناح انتخابی نوستراداموس',
+    constantineReviveLabel: 'احیای کنستانتین (خروجی افشانشده)',
+    saulBuyoutLabel: 'خرید شهروند ساده (ساول / مذاکره‌کننده)',
+    natoGuessLabel: 'حدس نقش ناتو / حس ششم پدرخوانده',
+    matadorBlockLabel: 'بلاک ماتادور (غیرتکراری)',
+    zodiacEvenNightBadge: 'شب زوج — نوبت شلیک زودیاک',
+    zodiacOddNightBadge: 'شب فرد — زودیاک امشب شلیک ندارد',
+    hostSecretNoteHint: 'فقط در دفترچه مخفی گاد ذخیره می‌شود و هرگز در روایت صبح نمایش داده نمی‌شود.'
   },
 
   en: {
@@ -1144,7 +1198,61 @@ export const translations: Record<Language, Record<string, string>> = {
     pwaAndroidStep2: 'Tap "Install app" or "Add to Home screen".',
     pwaBenefit1: 'Fast and distraction-free fullscreen UI',
     pwaBenefit2: 'Offline support and instant local caching',
-    pwaClose: 'Close'
+    pwaClose: 'Close',
+    // Added missing & upgraded keys
+    language: 'Language',
+    title: 'Online Meeting Link',
+    subtitle: 'Connect players quickly to your voice/video call',
+    save: 'Save',
+    alive: 'Alive',
+    eliminated: 'Eliminated',
+    foul: 'Foul',
+    tabRuleSearch: 'Rule Search',
+    gameProfile: 'Game Profile & Rules',
+    gameProfileDesc: 'Room settings, scenario, and house rules',
+    scenarioTable17: '17-Scenario Matrix',
+    scenarioTable17Desc: 'Compare role interactions across scenarios',
+    tableRules: 'House Rules',
+    tableRulesDesc: 'Agreed rules for shots, saves, and last-move cards',
+    ruleSearchDesc: 'Instant search across rules, roles, and edge cases',
+    targetShootConfirm: 'Record accusation against this player?',
+    accusationReflectNote: 'Your accusation will appear on the matrix and graph.',
+    confirmAccuseBtn: 'Confirm Accusation',
+    qrCodeRoomTitle: 'Room Join QR Code',
+    copyDirectLink: 'Copy Direct Link',
+    seatLabel: 'Seat',
+    allDays: 'All Days',
+    dayLabel: 'Day',
+    mayorVetoBtn: 'Mayor Veto (Cancel Lynch)',
+    mayorVetoDone: 'Mayor vetoed the execution!',
+    armoredVestBreakBtn: 'Break Armored Vest (Survives)',
+    terroristDetonateTitle: 'Terrorist / Hunter Retaliation',
+    terroristDetonateDesc: 'Pick one living player to eliminate alongside them:',
+    lastMoveCardTitle: 'Last Move Card',
+    lastMoveCardPick: 'Draw Last Move Card',
+    jokerDayWinBanner: 'Instant Joker Solo Victory! Town voted out the Joker.',
+    holdToRevealRole: 'Tap or Hold to Reveal Secret Role',
+    tapToHideRole: 'Tap to hide immediately (auto-hides in 5s)',
+    stealthProtected: 'Anti-Peek Lock Active',
+    confirmActionPrompt: 'Tap again to confirm',
+    newGameConfirmTitle: 'Start a New Game?',
+    newGameConfirmDesc: 'The current room state will be replaced by a fresh game.',
+    voteThresholdDefense: 'Defense Threshold',
+    voteThresholdExit: 'Execution Threshold',
+    votesCountLabel: 'Votes',
+    liveVoteTally: 'Live Vote Tally',
+    drunkBlockedBadge: 'Drunk / Blocked',
+    ammoRemaining: 'Ammo Left',
+    selfSaveUsed: 'Self-Save Used',
+    graveyardInquiryBtn: 'Graveyard Inquiry',
+    nostradamusSideLabel: 'Nostradamus Chosen Side',
+    constantineReviveLabel: 'Constantine Revive (Undisclosed Dead)',
+    saulBuyoutLabel: 'Saul / Negotiator Recruit Citizen',
+    natoGuessLabel: 'NATO / Godfather Sixth Sense Guess',
+    matadorBlockLabel: 'Matador Block (No Consecutive Repeat)',
+    zodiacEvenNightBadge: 'Even Night — Zodiac Active',
+    zodiacOddNightBadge: 'Odd Night — Zodiac Sleeps',
+    hostSecretNoteHint: 'Saved strictly in Host private notes; never leaked to morning chronicle.'
   },
 
   ar: {
@@ -1717,7 +1825,61 @@ export const translations: Record<Language, Record<string, string>> = {
     pwaAndroidStep2: 'اختر Install app أو Add to Home screen.',
     pwaBenefit1: 'واجهة سريعة وخالية من المشتتات بملء الشاشة',
     pwaBenefit2: 'دعم عدم الاتصال وحفظ محلي فوري',
-    pwaClose: 'إغلاق'
+    pwaClose: 'إغلاق',
+    // Added missing & upgraded keys
+    language: 'اللغة',
+    title: 'رابط الاجتماع عبر الإنترنت',
+    subtitle: 'ربط اللاعبين بسرعة بغرفة الصوت أو الفيديو',
+    save: 'حفظ',
+    alive: 'حي',
+    eliminated: 'مُقصى',
+    foul: 'مخالفة',
+    tabRuleSearch: 'بحث القواعد',
+    gameProfile: 'ملف اللعبة والقواعد',
+    gameProfileDesc: 'إعدادات الغرفة والسيناريو والقواعد المتفق عليها',
+    scenarioTable17: 'مصفوفة ١٧ سيناريو',
+    scenarioTable17Desc: 'مقارنة تفاعلات الأدوار في جميع السيناريوهات',
+    tableRules: 'قواعد الطاولة',
+    tableRulesDesc: 'قواعد الطلقات والإنقاذ وبطاقات الحركة الأخيرة',
+    ruleSearchDesc: 'بحث سريع في القواعد والأدوار والاستثناءات',
+    targetShootConfirm: 'تسجيل اتهام ضد هذا اللاعب؟',
+    accusationReflectNote: 'سيظهر اتهامك في مصفوفة ومخطط التفاعلات.',
+    confirmAccuseBtn: 'تأكيد الاتهام',
+    qrCodeRoomTitle: 'رمز QR للانضمام للغرفة',
+    copyDirectLink: 'نسخ الرابط المباشر',
+    seatLabel: 'مقعد',
+    allDays: 'كل الأيام',
+    dayLabel: 'اليوم',
+    mayorVetoBtn: 'فيتو العمدة (إلغاء الإقصاء)',
+    mayorVetoDone: 'ألغى العمدة الإقصاء باستخدام الفيتو!',
+    armoredVestBreakBtn: 'كسر درع المدرّع (ينجو)',
+    terroristDetonateTitle: 'انتقام الإرهابي / الصياد',
+    terroristDetonateDesc: 'اختر لاعباً حياً لإقصائه معه:',
+    lastMoveCardTitle: 'بطاقة الحركة الأخيرة',
+    lastMoveCardPick: 'سحب بطاقة الحركة الأخيرة',
+    jokerDayWinBanner: 'فوز فوري ومستقل للجوكر! تم إقصاء الجوكر بتصويت النهار.',
+    holdToRevealRole: 'اضغط أو استمر بالضغط لكشف الدور السري',
+    tapToHideRole: 'اضغط للإخفاء فوراً (يُخفى تلقائياً بعد ٥ ثوانٍ)',
+    stealthProtected: 'قفل منع التطفل مفعّل',
+    confirmActionPrompt: 'اضغط مجدداً للتأكيد',
+    newGameConfirmTitle: 'بدء لعبة جديدة؟',
+    newGameConfirmDesc: 'سيتم استبدال الغرفة الحالية بلعبة جديدة.',
+    voteThresholdDefense: 'نصاب الدفاع',
+    voteThresholdExit: 'نصاب الإقصاء',
+    votesCountLabel: 'الأصوات',
+    liveVoteTally: 'فرز الأصوات المباشر',
+    drunkBlockedBadge: 'مُعطّل / محظور',
+    ammoRemaining: 'الذخيرة المتبقية',
+    selfSaveUsed: 'تم استخدام الإنقاذ الذاتي',
+    graveyardInquiryBtn: 'استعلام المقبرة',
+    nostradamusSideLabel: 'الفريق المختار لنوستراداموس',
+    constantineReviveLabel: 'إحياء قسطنطين (مُقصى غير مكشوف)',
+    saulBuyoutLabel: 'تجنيد مواطن بسيط (ساول / المفاوض)',
+    natoGuessLabel: 'تخمين الدور (ناتو / الحاسة السادسة)',
+    matadorBlockLabel: 'حظر الماتادور (بدون تكرار متتالٍ)',
+    zodiacEvenNightBadge: 'ليلة زوجية — دور زودياك',
+    zodiacOddNightBadge: 'ليلة فردية — زودياك نائم',
+    hostSecretNoteHint: 'تُحفظ في ملاحظات المدير السرية فقط ولا تظهر أبداً في تقرير الصباح.'
   },
 
   tr: {
@@ -2290,23 +2452,86 @@ export const translations: Record<Language, Record<string, string>> = {
     pwaAndroidStep2: '"Uygulamayı yükle" veya "Ana ekrana ekle"ye dokunun.',
     pwaBenefit1: 'Hızlı ve dikkat dağıtmayan tam ekran deneyimi',
     pwaBenefit2: 'Çevrimdışı destek ve anında yerel önbellekleme',
-    pwaClose: 'Kapat'
+    pwaClose: 'Kapat',
+    // Added missing & upgraded keys
+    language: 'Dil',
+    title: 'Çevrimiçi Toplantı Bağlantısı',
+    subtitle: 'Oyuncuları sesli/görüntülü odaya hızla bağlayın',
+    save: 'Kaydet',
+    alive: 'Hayatta',
+    eliminated: 'Elendi',
+    foul: 'Faul',
+    tabRuleSearch: 'Kural Ara',
+    gameProfile: 'Oyun Profili ve Kurallar',
+    gameProfileDesc: 'Oda ayarları, senaryo ve masa kuralları',
+    scenarioTable17: '17 Senaryo Matrisi',
+    scenarioTable17Desc: 'Tüm senaryolarda rol etkileşimlerini karşılaştır',
+    tableRules: 'Masa Kuralları',
+    tableRulesDesc: 'Atış, kurtarma ve son hamle kartı kuralları',
+    ruleSearchDesc: 'Kurallar, roller ve istisnalar arasında hızlı arama',
+    targetShootConfirm: 'Bu oyuncuya suçlama kaydedilsin mi?',
+    accusationReflectNote: 'Suçlamanız matris ve etkileşim grafiğinde görünecektir.',
+    confirmAccuseBtn: 'Suçlamayı Onayla',
+    qrCodeRoomTitle: 'Odaya Katılım QR Kodu',
+    copyDirectLink: 'Doğrudan Bağlantıyı Kopyala',
+    seatLabel: 'Koltuk',
+    allDays: 'Tüm Günler',
+    dayLabel: 'Gün',
+    mayorVetoBtn: 'Başkan Vetosu (Elenmeyi İptal Et)',
+    mayorVetoDone: 'Belediye Başkanı elenmeyi veto etti!',
+    armoredVestBreakBtn: 'Zırhlı Yeleğini Kır (Hayatta Kalır)',
+    terroristDetonateTitle: 'Terörist / Avcı Misillemesi',
+    terroristDetonateDesc: 'Kendisiyle birlikte elenecek hayattaki bir oyuncuyu seçin:',
+    lastMoveCardTitle: 'Son Hamle Kartı',
+    lastMoveCardPick: 'Son Hamle Kartı Çek',
+    jokerDayWinBanner: 'Anında Joker Tekil Zaferi! Kasaba Joker’i oyladı.',
+    holdToRevealRole: 'Gizli Rolü Görmek İçin Dokun veya Basılı Tut',
+    tapToHideRole: 'Hemen gizlemek için dokun (5 sn sonra otomatik gizlenir)',
+    stealthProtected: 'Gözetleme Koruması Aktif',
+    confirmActionPrompt: 'Onaylamak için tekrar dokun',
+    newGameConfirmTitle: 'Yeni Oyun Başlatılsın mı?',
+    newGameConfirmDesc: 'Mevcut oda durumu yeni bir oyunla değiştirilecek.',
+    voteThresholdDefense: 'Savunma Eşiği',
+    voteThresholdExit: 'Elenme Eşiği',
+    votesCountLabel: 'Oylar',
+    liveVoteTally: 'Canlı Oy Sayımı',
+    drunkBlockedBadge: 'Sarhoş / Engellendi',
+    ammoRemaining: 'Kalan Mermi',
+    selfSaveUsed: 'Kendi Kurtarması Kullanıldı',
+    graveyardInquiryBtn: 'Mezarlık Sorgusu',
+    nostradamusSideLabel: 'Nostradamus Seçilen Taraf',
+    constantineReviveLabel: 'Constantine Diriltme (Açıklanmamış Ölü)',
+    saulBuyoutLabel: 'Saul / Müzakereci Vatandaş Transferi',
+    natoGuessLabel: 'NATO / Baba Altıncı His Rol Tahmini',
+    matadorBlockLabel: 'Matador Engelleme (Ardışık Tekrar Yasak)',
+    zodiacEvenNightBadge: 'Çift Gece — Zodyak Aktif',
+    zodiacOddNightBadge: 'Tek Gece — Zodyak Uyuyor',
+    hostSecretNoteHint: 'Yalnızca Yönetici gizli notlarında saklanır; sabah raporuna asla sızmaz.'
   }
 };
 
 /**
- * Helper to safely retrieve a localized string with optional fallback
+ * Helper to safely retrieve a localized string with optional interpolation & fallback
  */
-export function getTranslation(language: Language, key: string, fallback?: string): string {
+export function getTranslation(
+  language: Language,
+  key: string,
+  fallbackOrParams?: string | Record<string, string | number>,
+  fallback?: string
+): string {
   const langDict = translations[language] || translations.fa;
-  if (langDict && langDict[key]) {
-    return langDict[key];
+  let result =
+    (langDict && langDict[key]) ||
+    (translations.fa && translations.fa[key]) ||
+    (typeof fallbackOrParams === 'string' ? fallbackOrParams : fallback) ||
+    key;
+
+  if (fallbackOrParams && typeof fallbackOrParams === 'object') {
+    result = result.replace(/\{(\w+)\}/g, (_, token) =>
+      fallbackOrParams[token] !== undefined ? String(fallbackOrParams[token]) : `{${token}}`
+    );
   }
-  const fallbackDict = translations.fa;
-  if (fallbackDict && fallbackDict[key]) {
-    return fallbackDict[key];
-  }
-  return fallback || key;
+  return result;
 }
 
 /**
@@ -2314,4 +2539,21 @@ export function getTranslation(language: Language, key: string, fallback?: strin
  */
 export function isRtlLanguage(language: Language): boolean {
   return language === 'fa' || language === 'ar';
+}
+
+/**
+ * Returns the BCP-47 locale code for date/number formatting
+ */
+export function getLocaleCode(language: Language): string {
+  switch (language) {
+    case 'en':
+      return 'en-US';
+    case 'ar':
+      return 'ar-SA';
+    case 'tr':
+      return 'tr-TR';
+    case 'fa':
+    default:
+      return 'fa-IR';
+  }
 }

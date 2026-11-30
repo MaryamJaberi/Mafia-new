@@ -210,7 +210,7 @@ export const UserStoriesChecklistModal: React.FC<UserStoriesChecklistModalProps>
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in" dir={isEn ? 'ltr' : 'rtl'}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md animate-in fade-in" dir={language === 'fa' || language === 'ar' ? 'rtl' : 'ltr'}>
       <div className="w-full max-w-5xl max-h-[92vh] bg-[#0c0d12] border border-white/10 rounded-3xl flex flex-col shadow-2xl overflow-hidden">
         
         {/* Header Bar */}

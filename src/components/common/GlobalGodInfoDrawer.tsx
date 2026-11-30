@@ -153,7 +153,7 @@ export const GlobalGodInfoDrawer: React.FC<GlobalGodInfoDrawerProps> = ({
         className={`fixed top-0 bottom-0 z-50 w-full sm:w-[480px] bg-[#0c0c0f] border-x border-white/10 shadow-2xl flex flex-col transition-transform duration-300 ease-in-out ${
           isOpen ? 'translate-x-0' : (language === 'en' ? 'translate-x-full' : '-translate-x-full')
         } ${language === 'en' ? 'right-0' : 'left-0'}`}
-        dir={language === 'en' ? 'ltr' : 'rtl'}
+        dir={language === 'fa' || language === 'ar' ? 'rtl' : 'ltr'}
       >
         {/* Drawer Header */}
         <div className="p-4 bg-neutral-900 border-b border-white/10 flex items-center justify-between">

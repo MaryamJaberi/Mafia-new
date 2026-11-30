@@ -71,7 +71,7 @@ export const SecretRoleCardModal: React.FC<SecretRoleCardModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/95 backdrop-blur-md animate-in fade-in duration-200" dir={isEn ? 'ltr' : 'rtl'}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/95 backdrop-blur-md animate-in fade-in duration-200" dir={language === 'fa' || language === 'ar' ? 'rtl' : 'ltr'}>
       <div className="bg-[#101016] border border-white/15 rounded-3xl w-full max-w-lg p-5 sm:p-6 shadow-2xl flex flex-col items-center text-center space-y-4 max-h-[95vh] overflow-y-auto">
         
         {/* Anti-Peeking Privacy Warning */}
@@ -118,7 +118,7 @@ export const SecretRoleCardModal: React.FC<SecretRoleCardModalProps> = ({
         {/* The Confidential Card Container */}
         <div 
           className="w-full p-5 rounded-3xl bg-gradient-to-b from-[#181822] to-[#101016] border-2 border-zinc-700/60 shadow-2xl flex flex-col justify-between text-right relative overflow-hidden min-h-[360px]"
-          dir={isEn ? 'ltr' : 'rtl'}
+          dir={language === 'fa' || language === 'ar' ? 'rtl' : 'ltr'}
         >
           {!isRevealed ? (
             /* Card Covered State */

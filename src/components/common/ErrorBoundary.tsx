@@ -56,7 +56,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       const isFa = this.props.language !== 'en';
 
       return (
-        <div className="min-h-screen bg-[#070a0f] text-slate-100 flex items-center justify-center p-4" dir={isFa ? 'rtl' : 'ltr'}>
+        <div className="min-h-screen bg-[#070a0f] text-slate-100 flex items-center justify-center p-4" dir={(this.props.language || 'fa') === 'fa' || this.props.language === 'ar' ? 'rtl' : 'ltr'}>
           <div className="max-w-xl w-full bg-[#0e111a] border border-rose-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 text-center animate-in fade-in">
             
             <div className="w-16 h-16 rounded-3xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 mx-auto shadow-lg shadow-rose-500/10">

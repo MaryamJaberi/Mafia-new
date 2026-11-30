@@ -109,21 +109,42 @@ interface RoomState {
 }
 
 // In-Memory Room Store
+interface SseClientEntry {
+  res: express.Response;
+  isHost: boolean;
+  playerId?: string;
+}
+
 const rooms = new Map<string, RoomState>();
-const sseClients = new Map<string, Set<express.Response>>();
+const sseClients = new Map<string, Set<SseClientEntry>>();
 const bugReports: any[] = [];
+
+function sanitizeRoomForClient(room: RoomState, isHost: boolean, playerId?: string) {
+  if (isHost || room.phase === 'GAME_OVER') {
+    return room;
+  }
+  const { hostToken: _hidden, ...publicRoom } = room as any;
+  return {
+    ...publicRoom,
+    hostSecretNotes: undefined,
+    players: room.players.map((p) => {
+      if (p.id === playerId || !p.isAlive) return p;
+      return { ...p, role: 'HIDDEN' };
+    }),
+  };
+}
 
 function broadcastRoomUpdate(roomId: string) {
   const room = rooms.get(roomId);
   if (!room) return;
   const clients = sseClients.get(roomId);
   if (clients && clients.size > 0) {
-    const payload = JSON.stringify(room);
-    clients.forEach(res => {
+    clients.forEach((client) => {
       try {
-        res.write(`data: ${payload}\n\n`);
+        const sanitized = sanitizeRoomForClient(room, client.isHost, client.playerId);
+        client.res.write(`data: ${JSON.stringify(sanitized)}\n\n`);
       } catch {
-        clients.delete(res);
+        clients.delete(client);
       }
     });
   }
@@ -186,13 +207,26 @@ async function startServer() {
 
   // Create Room
   app.post('/api/rooms', (req, res) => {
-    const { scenarioId = 'classic-9', hostName = 'گرداننده' } = req.body;
-    let roomId = generateRandomCode();
-    while (rooms.has(roomId)) {
-      roomId = generateRandomCode();
+    const {
+      scenarioId = 'classic-9',
+      roomId: requestedRoomId,
+      hostToken: requestedHostToken,
+      totalSeats,
+      deckRoles,
+      players: initialPlayers,
+      firstNightAwakeRoles,
+      gameLanguage,
+      meetingUrl,
+    } = req.body;
+
+    let roomId = requestedRoomId ? String(requestedRoomId).toUpperCase() : generateRandomCode();
+    if (!requestedRoomId) {
+      while (rooms.has(roomId)) {
+        roomId = generateRandomCode();
+      }
     }
 
-    const hostToken = `host_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    const hostToken = requestedHostToken || `host_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
     const joinToken = `join_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
     const newRoom: RoomState = {
@@ -206,7 +240,7 @@ async function startServer() {
       timerSeconds: 60,
       timerTotal: 60,
       isTimerRunning: false,
-      players: [],
+      players: Array.isArray(initialPlayers) ? initialPlayers : [],
       accusations: [],
       nightActions: [],
       votes: [],
@@ -222,11 +256,15 @@ async function startServer() {
           type: 'INFO'
         }
       ],
-      meetingUrl: `https://meet.jit.si/MafiaGod_${roomId}`,
+      meetingUrl: meetingUrl || `https://meet.jit.si/MafiaGod_${roomId}`,
       meetingPlatform: 'jitsi',
       createdAt: Date.now(),
-      updatedAt: Date.now()
-    };
+      updatedAt: Date.now(),
+      ...(totalSeats ? { targetSeatsCount: totalSeats } : {}),
+      ...(Array.isArray(deckRoles) ? { deckRoles } : {}),
+      ...(Array.isArray(firstNightAwakeRoles) ? { firstNightAwakeRoles } : {}),
+      ...(gameLanguage ? { gameLanguage } : {}),
+    } as any;
 
     rooms.set(roomId, newRoom);
     res.json({ success: true, room: newRoom });
@@ -304,8 +342,8 @@ async function startServer() {
     if (clients) {
       clients.forEach(c => {
         try {
-          c.write(`data: ${JSON.stringify(terminatedRoom)}\n\n`);
-          c.end();
+          c.res.write(`data: ${JSON.stringify(terminatedRoom)}\n\n`);
+          c.res.end();
         } catch {
           // ignore
         }
@@ -335,10 +373,14 @@ async function startServer() {
       sseClients.set(roomKey, new Set());
     }
     const clientSet = sseClients.get(roomKey)!;
-    clientSet.add(res);
+    const queryHostToken = typeof req.query.hostToken === 'string' ? req.query.hostToken : undefined;
+    const queryPlayerId = typeof req.query.playerId === 'string' ? req.query.playerId : undefined;
+    const isHost = Boolean(queryHostToken && queryHostToken === room.hostToken);
+    const entry: SseClientEntry = { res, isHost, playerId: queryPlayerId };
+    clientSet.add(entry);
 
-    // Initial push
-    res.write(`data: ${JSON.stringify(room)}\n\n`);
+    // Initial push (sanitized for non-host clients)
+    res.write(`data: ${JSON.stringify(sanitizeRoomForClient(room, isHost, queryPlayerId))}\n\n`);
 
     // Keep-alive heartbeat
     const keepAlive = setInterval(() => {
@@ -347,7 +389,7 @@ async function startServer() {
 
     req.on('close', () => {
       clearInterval(keepAlive);
-      clientSet.delete(res);
+      clientSet.delete(entry);
     });
   };
 
@@ -559,7 +601,8 @@ async function startServer() {
       return res.status(403).json({ error: 'UNAUTHORIZED_HOST', message: 'فقط گرداننده مجاز به تغییر تنظیمات است.' });
     }
 
-    const { actionType, payload } = req.body;
+    const actionType = req.body.actionType || req.body.action;
+    const payload = req.body.payload || {};
 
     switch (actionType) {
       case 'SET_PHASE': {
@@ -1203,11 +1246,20 @@ async function startServer() {
       case 'RECORD_FOUL': {
         const player = room.players.find(p => p.id === payload.playerId);
         if (player) {
-          (player as any).fouls = Math.min(((player as any).fouls || 0) + 1, 4);
+          const nextFouls = Math.min(((player as any).fouls || 0) + 1, 4);
+          (player as any).fouls = nextFouls;
+          if (nextFouls === 3) {
+            (player as any).speechMuted = true;
+          }
           room.announcements.unshift({
             id: `ann_${Date.now()}`,
-            title: 'ثبت خطا (فول)',
-            content: `برای ${player.name} خطای شماره ${(player as any).fouls} ثبت شد.`,
+            title: nextFouls >= 4 ? 'تکمیل ۴ خطای انضباطی (اخراج)' : nextFouls === 3 ? 'خطای سوم (محرومیت نوبت صحبت)' : 'ثبت خطا (فول)',
+            content:
+              nextFouls >= 4
+                ? `${player.name} به ۴ خطا رسید و مستحق خروج انضباطی است.`
+                : nextFouls === 3
+                  ? `خطای سوم برای ${player.name} ثبت شد (نوبت صحبت بسته شد).`
+                  : `برای ${player.name} خطای شماره ${nextFouls} ثبت شد.`,
             phase: room.phase,
             dayNumber: room.dayNumber,
             timestamp: Date.now(),
@@ -1258,15 +1310,16 @@ async function startServer() {
           const vs = (room as any).votingState;
           const target = room.players.find(p => p.id === vs.targetPlayerId);
           const livingCount = room.players.filter(p => p.isAlive).length;
-          const threshold = Math.floor((livingCount - 1) / 2);
-          
+          const defenseThreshold = Math.ceil(livingCount / 2);
+          const exitThreshold = Math.floor(livingCount / 2) + 1;
+
           let totalYes = Object.values(vs.votes || {}).filter(Boolean).length;
           if (vs.manualCount !== undefined && vs.manualCount > 0) {
             totalYes = vs.manualCount;
           }
 
           if (vs.stage === 'DEFENSE_ENTRY' && target) {
-            if (totalYes >= threshold) {
+            if (totalYes >= defenseThreshold) {
               if (!vs.defenseCandidates.includes(target.id)) {
                 vs.defenseCandidates.push(target.id);
               }
@@ -1274,7 +1327,50 @@ async function startServer() {
               room.announcements.unshift({
                 id: `ann_${Date.now()}`,
                 title: 'ورود به دفاعیه',
-                content: `${target.name} با کسب ${totalYes} رأی وارد جایگاه دفاعیه شد (حداقل حد نصاب: ${threshold}).`,
+                content: `${target.name} با کسب ${totalYes} رأی وارد جایگاه دفاعیه شد (حد نصاب: ${defenseThreshold}).`,
+                phase: room.phase,
+                dayNumber: room.dayNumber,
+                timestamp: Date.now(),
+                isPublic: true,
+                type: 'INFO'
+              });
+            }
+          } else if (vs.stage === 'EXIT_VOTE' && target) {
+            if (totalYes >= exitThreshold) {
+              target.isAlive = false;
+              (target as any).eliminationCause = 'DAY_VOTE';
+              target.inDefense = false;
+              room.announcements.unshift({
+                id: `ann_${Date.now()}`,
+                title: 'حکم خروج با رأی شهر',
+                content: `${target.name} با کسب ${totalYes} رأی (حد نصاب ${exitThreshold}) از بازی خارج شد.`,
+                phase: room.phase,
+                dayNumber: room.dayNumber,
+                timestamp: Date.now(),
+                isPublic: true,
+                type: 'DEATH'
+              });
+              // Instant Joker solo win on Day Vote
+              if (target.role === 'JOKER') {
+                room.winner = 'INDEPENDENT';
+                room.phase = 'GAME_OVER';
+                room.gameEndedAt = Date.now();
+                room.announcements.unshift({
+                  id: `ann_joker_${Date.now()}`,
+                  title: 'برد فوری و مستقل جوکر!',
+                  content: `${target.name} نقش جوکر داشت و با رأی خروج روز به‌تنهایی برنده بازی شد.`,
+                  phase: 'GAME_OVER',
+                  dayNumber: room.dayNumber,
+                  timestamp: Date.now(),
+                  isPublic: true,
+                  type: 'VICTORY'
+                });
+              }
+            } else {
+              room.announcements.unshift({
+                id: `ann_${Date.now()}`,
+                title: 'عدم کسب حد نصاب خروج',
+                content: `${target.name} با ${totalYes} رأی (حد نصاب ${exitThreshold}) در بازی باقی ماند.`,
                 phase: room.phase,
                 dayNumber: room.dayNumber,
                 timestamp: Date.now(),
@@ -1294,8 +1390,9 @@ async function startServer() {
       }
 
       case 'UPDATE_HOUSE_RULES': {
-        if (payload.houseRules) {
-          (room as any).houseRules = payload.houseRules;
+        const nextRules = payload.houseRules || payload.rules;
+        if (nextRules) {
+          (room as any).houseRules = nextRules;
           room.announcements.unshift({
             id: `ann_hr_${Date.now()}`,
             title: 'ثبت و تصویب توافق‌نامه قوانین میز',
@@ -1305,6 +1402,100 @@ async function startServer() {
             timestamp: Date.now(),
             isPublic: true,
             type: 'INFO'
+          });
+        }
+        break;
+      }
+
+      case 'UPDATE_GOD_META': {
+        if (payload.nostradamusSide !== undefined) (room as any).nostradamusSide = payload.nostradamusSide;
+        if (payload.nostradamusScannedIds !== undefined) (room as any).nostradamusScannedIds = payload.nostradamusScannedIds;
+        if (payload.lastMoveCardDrawn !== undefined) (room as any).lastMoveCardDrawn = payload.lastMoveCardDrawn;
+        if (payload.abilityUsage !== undefined) (room as any).abilityUsage = { ...((room as any).abilityUsage || {}), ...payload.abilityUsage };
+        if (payload.lastBlockedTargetId !== undefined) (room as any).lastBlockedTargetId = payload.lastBlockedTargetId;
+        if (payload.pendingKaneDeathPlayerId !== undefined) (room as any).pendingKaneDeathPlayerId = payload.pendingKaneDeathPlayerId;
+        if (payload.hostSecretNotes !== undefined) (room as any).hostSecretNotes = { ...((room as any).hostSecretNotes || {}), ...payload.hostSecretNotes };
+        if (payload.playerClaim && payload.playerClaim.playerId) {
+          const p = room.players.find(pl => pl.id === payload.playerClaim.playerId);
+          if (p) (p as any).roleClaim = payload.playerClaim.claim;
+        }
+        if (payload.revivePlayerId) {
+          const p = room.players.find(pl => pl.id === payload.revivePlayerId);
+          if (p) {
+            p.isAlive = true;
+            (p as any).eliminationCause = undefined;
+          }
+        }
+        if (payload.convertPlayerId && payload.newRole) {
+          const p = room.players.find(pl => pl.id === payload.convertPlayerId);
+          if (p) p.role = payload.newRole;
+        }
+        break;
+      }
+
+      case 'SEND_TO_DEFENSE': {
+        const p = room.players.find(pl => pl.id === payload.playerId);
+        if (p) p.inDefense = true;
+        break;
+      }
+
+      case 'CLEAR_DEFENSE': {
+        room.players.forEach(pl => { pl.inDefense = false; });
+        if ((room as any).votingState) {
+          (room as any).votingState.defenseCandidates = [];
+          (room as any).votingState.isOpen = false;
+        }
+        break;
+      }
+
+      case 'ELIMINATE_PLAYER': {
+        const p = room.players.find(pl => pl.id === payload.playerId);
+        if (p) {
+          p.isAlive = false;
+          p.inDefense = false;
+          (p as any).eliminationCause = payload.cause || 'DAY_VOTE';
+          if (p.role === 'JOKER' && (payload.cause || 'DAY_VOTE') === 'DAY_VOTE') {
+            room.winner = 'INDEPENDENT';
+            room.phase = 'GAME_OVER';
+            room.gameEndedAt = Date.now();
+          }
+        }
+        break;
+      }
+
+      case 'CHANGE_ROLE': {
+        const p = room.players.find(pl => pl.id === payload.playerId);
+        if (p && payload.newRole) {
+          p.role = payload.newRole;
+          if (payload.customRoleName !== undefined) (p as any).customRoleName = payload.customRoleName;
+          if (payload.customRoleAffiliation !== undefined) (p as any).customRoleAffiliation = payload.customRoleAffiliation;
+        }
+        break;
+      }
+
+      case 'RENAME_PLAYER': {
+        const p = room.players.find(pl => pl.id === payload.playerId);
+        if (p && payload.name) p.name = payload.name;
+        break;
+      }
+
+      case 'UPDATE_SCENARIO': {
+        if (payload.scenarioId) room.scenarioId = payload.scenarioId;
+        break;
+      }
+
+      case 'PUBLISH_CHRONICLE': {
+        if (payload.chronicle) {
+          (room as any).morningChronicle = payload.chronicle;
+          room.announcements.unshift({
+            id: `ann_chron_${Date.now()}`,
+            title: `روایت صبح روز ${room.dayNumber}`,
+            content: payload.chronicle,
+            phase: room.phase,
+            dayNumber: room.dayNumber,
+            timestamp: Date.now(),
+            isPublic: true,
+            type: 'CHRONICLE'
           });
         }
         break;

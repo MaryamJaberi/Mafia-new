@@ -61,7 +61,7 @@ export const RulesBriefingChecklistModal: React.FC<RulesBriefingChecklistProps> 
   const firstNightRoles = room.firstNightAwakeRoles || ['BARTENDER'];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/95 backdrop-blur-md animate-in fade-in" dir={isEn ? 'ltr' : 'rtl'}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/95 backdrop-blur-md animate-in fade-in" dir={language === 'fa' || language === 'ar' ? 'rtl' : 'ltr'}>
       <div className="bg-[#101016] border-2 border-amber-500/40 rounded-3xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
         
         {/* Header */}

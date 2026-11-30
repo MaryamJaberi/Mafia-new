@@ -2,35 +2,57 @@
 
 @layer base {
   :root {
-    --bg-main: #07070a;
-    --bg-surface: #0d0e15;
-    --bg-elevated: #13141f;
-    --text-primary: #f8fafc;
-    --text-secondary: #94a3b8;
+    /* Noir Velvet & Brass UI Kit — 3-Tier Warm Obsidian Surface Ramp */
+    --bg-canvas: #0b0d12;
+    --bg-main: #0b0d12;
+    --bg-surface: #131722;
+    --bg-elevated: #1b2130;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+
+    /* Legible High-Contrast Ink Tokens (WCAG AA >= 4.5:1) */
+    --text-primary: #f4f6fa;
+    --text-secondary: #9aa5b8;
+    --text-muted: #7c879b;
+
+    /* Disciplined 3+1 Semantic Palette */
+    --accent-brass: #e5a93c;
+    --accent-brass-soft: rgba(229, 169, 60, 0.14);
+    --accent-amber: #e5a93c;
     --accent-crimson: #e11d48;
-    --accent-amber: #d97706;
-    --accent-emerald: #10b981;
+    --accent-crimson-soft: rgba(225, 29, 72, 0.14);
     --accent-rose: #f43f5e;
-    --accent-cyan: #06b6d4;
-    --accent-purple: #8b5cf6;
+    --accent-turquoise: #14b8a6;
+    --accent-turquoise-soft: rgba(20, 184, 166, 0.14);
+    --accent-emerald: #14b8a6;
+    --accent-night: #6366f1;
+    --accent-night-soft: rgba(99, 102, 241, 0.14);
+    --accent-cyan: #14b8a6;
+    --accent-purple: #6366f1;
+  }
+
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
   }
 
   body {
     font-family: 'Vazirmatn', 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
     color-scheme: dark;
-    background-color: #07070a;
-    color: #f8fafc;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     margin: 0;
     padding: 0;
+    overflow-x: hidden;
     touch-action: manipulation;
     -webkit-text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    background-image: 
-      radial-gradient(ellipse 95% 65% at 50% -20%, rgba(225, 29, 72, 0.12), transparent 70%),
-      radial-gradient(ellipse 70% 50% at 85% 115%, rgba(217, 119, 6, 0.07), transparent 70%),
-      radial-gradient(ellipse 60% 40% at 10% 90%, rgba(225, 29, 72, 0.06), transparent 70%);
+    /* Subtle Noir Velvet top brass-crimson vignette instead of competing multi-neon blobs */
+    background-image:
+      radial-gradient(ellipse 80% 45% at 50% -15%, rgba(229, 169, 60, 0.08), transparent 68%),
+      radial-gradient(ellipse 55% 35% at 85% 110%, rgba(225, 29, 72, 0.06), transparent 70%);
     background-attachment: fixed;
   }
 
@@ -42,13 +64,93 @@
   }
 
   button, a {
-    transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
   }
 
-  /* Tap spring bounce effect */
   button:active, a:active {
-    transform: scale(0.96);
+    transform: scale(0.97);
   }
+}
+
+/* ==========================================================================
+   Noir Velvet & Brass — Reusable UI Kit Primitives
+   ========================================================================== */
+
+.ui-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.25rem;
+}
+
+.ui-card-elevated {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 1.25rem;
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.65);
+}
+
+.ui-btn-primary {
+  background: linear-gradient(135deg, #e5a93c 0%, #c88a22 100%);
+  color: #0b0d12;
+  font-weight: 800;
+  border-radius: 0.875rem;
+  min-height: 44px;
+  box-shadow: 0 8px 24px -8px rgba(229, 169, 60, 0.45);
+}
+.ui-btn-primary:hover {
+  filter: brightness(1.06);
+}
+
+.ui-btn-secondary {
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  font-weight: 700;
+  border-radius: 0.875rem;
+  min-height: 44px;
+}
+.ui-btn-secondary:hover {
+  border-color: rgba(229, 169, 60, 0.4);
+  background-color: #22293b;
+}
+
+.ui-btn-danger {
+  background-color: var(--accent-crimson-soft);
+  color: #fda4af;
+  border: 1px solid rgba(225, 29, 72, 0.35);
+  font-weight: 700;
+  border-radius: 0.875rem;
+  min-height: 44px;
+}
+.ui-btn-danger:hover {
+  background-color: rgba(225, 29, 72, 0.24);
+  color: #ffffff;
+}
+
+.ui-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid var(--border-subtle);
+  background-color: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+}
+
+.ui-input {
+  background-color: #0e121b;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.875rem;
+  color: var(--text-primary);
+  min-height: 44px;
+}
+.ui-input:focus {
+  outline: none;
+  border-color: var(--accent-brass);
+  box-shadow: 0 0 0 3px rgba(229, 169, 60, 0.16);
 }
 
 /* Tabular figures for rock-solid timers and scores */
@@ -59,8 +161,8 @@
 
 /* Custom Minimalist Dark Scrollbars */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
@@ -70,67 +172,59 @@
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(245, 158, 11, 0.5);
+  background: rgba(229, 169, 60, 0.55);
 }
 
-@keyframes gentleFloat {
+/* Directed Flow Animation for Accusation Graph Edges */
+@keyframes dashFlow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animated-arrow {
+  stroke-dasharray: 6 4;
+  animation: dashFlow 1.2s linear infinite;
+}
+
+/* Purposeful subtle glows — reserved for active live timers & speaking state */
+@keyframes pulseBrassGlow {
   0%, 100% {
-    transform: translateY(0px);
+    box-shadow: 0 0 0 0 rgba(229, 169, 60, 0.28);
   }
   50% {
-    transform: translateY(-5px);
-  }
-}
-
-.animate-float {
-  animation: gentleFloat 3s infinite ease-in-out;
-}
-
-@keyframes cuteWiggle {
-  0%, 100% { transform: rotate(0deg); }
-  25% { transform: rotate(-3deg); }
-  75% { transform: rotate(3deg); }
-}
-
-.hover-wiggle:hover {
-  animation: cuteWiggle 0.4s ease-in-out;
-}
-
-@keyframes pulseAmberGlow {
-  0%, 100% {
-    box-shadow: 0 0 16px rgba(245, 158, 11, 0.25), inset 0 0 8px rgba(245, 158, 11, 0.1);
-  }
-  50% {
-    box-shadow: 0 0 32px rgba(245, 158, 11, 0.5), inset 0 0 16px rgba(245, 158, 11, 0.2);
+    box-shadow: 0 0 0 6px rgba(229, 169, 60, 0);
   }
 }
 
 .glow-amber {
-  animation: pulseAmberGlow 2.5s infinite ease-in-out;
+  animation: pulseBrassGlow 2.4s infinite ease-in-out;
 }
 
-@keyframes pulseRedGlow {
+@keyframes pulseCrimsonGlow {
   0%, 100% {
-    box-shadow: 0 0 14px rgba(244, 63, 94, 0.3);
+    box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.35);
   }
   50% {
-    box-shadow: 0 0 28px rgba(244, 63, 94, 0.65);
+    box-shadow: 0 0 0 6px rgba(225, 29, 72, 0);
   }
 }
 
 .glow-red {
-  animation: pulseRedGlow 2s infinite ease-in-out;
-}
-
-@keyframes pulseMintGlow {
-  0%, 100% {
-    box-shadow: 0 0 14px rgba(16, 185, 129, 0.25);
-  }
-  50% {
-    box-shadow: 0 0 28px rgba(16, 185, 129, 0.55);
-  }
+  animation: pulseCrimsonGlow 2s infinite ease-in-out;
 }
 
 .glow-mint {
-  animation: pulseMintGlow 2.2s infinite ease-in-out;
+  box-shadow: 0 0 18px -6px rgba(20, 184, 166, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animated-arrow,
+  .glow-amber,
+  .glow-red {
+    animation: none;
+  }
 }

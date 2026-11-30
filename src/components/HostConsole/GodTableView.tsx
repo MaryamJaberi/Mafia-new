@@ -177,7 +177,9 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
   const [showShuffleConfirmModal, setShowShuffleConfirmModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [layoutMode, setLayoutMode] = useState<'STADIUM' | 'GRID'>('STADIUM');
+  const [layoutMode, setLayoutMode] = useState<'STADIUM' | 'GRID'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 640 ? 'GRID' : 'STADIUM'
+  );
 
   // Quick seat filling modal state
   const [emptySeatTarget, setEmptySeatTarget] = useState<number | null>(null);
@@ -200,33 +202,32 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
   }, [(room as any).speakerTimeRemaining]);
 
   useEffect(() => {
-    let interval: any = null;
-    if (isSpeakerRunning && speakerSeconds > 0) {
-      interval = setInterval(() => {
-        setSpeakerSeconds(prev => {
-          const next = prev - 1;
-          if (next <= 5 && next > 0) {
-            soundEngine.playWarningBeep();
-          } else if (next === 0) {
-            soundEngine.playEndBuzzer();
-            if (onHostAction) {
-              onHostAction('STOP_SPEAKER_TIMER');
-            }
+    if (!isSpeakerRunning) return;
+    const interval = setInterval(() => {
+      setSpeakerSeconds(prev => {
+        if (prev <= 0) return 0;
+        const next = prev - 1;
+        if (next <= 5 && next > 0) {
+          soundEngine.playWarningBeep();
+        } else if (next === 0) {
+          soundEngine.playEndBuzzer();
+          if (onHostAction) {
+            onHostAction('STOP_SPEAKER_TIMER');
           }
-          return next;
-        });
-      }, 1000);
-    }
+        }
+        return next;
+      });
+    }, 1000);
     return () => clearInterval(interval);
-  }, [isSpeakerRunning, speakerSeconds, onHostAction]);
+  }, [isSpeakerRunning, onHostAction]);
 
   const players = [...room.players].sort((a, b) => (a.seatNumber || 0) - (b.seatNumber || 0));
 
-  // Determine total seats based on scenario capacity, manual override, or current players count
-  const scenarioCapacity = tableCapacityOverride !== null 
-    ? tableCapacityOverride 
+  // Determine total seats based on scenario capacity, manual override, or current players count (supports 6-player compact scenarios!)
+  const scenarioCapacity = tableCapacityOverride !== null
+    ? tableCapacityOverride
     : getScenarioCapacity(room.scenarioId);
-  const targetCapacity = Math.max(room.players.length, scenarioCapacity, 9);
+  const targetCapacity = Math.max(room.players.length, scenarioCapacity, 6);
 
   // Build seatSlots array (occupied vs empty)
   const seatSlots: SeatSlot[] = [];
@@ -656,16 +657,16 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
               onClick={() => {
                 soundEngine.playTick();
                 const currentCap = targetCapacity;
-                const nextCap = Math.max(9, currentCap - 1);
+                const nextCap = Math.max(6, currentCap - 1);
                 setTableCapacityOverride(nextCap);
               }}
-              disabled={targetCapacity <= 9 || targetCapacity <= room.players.length}
-              className="w-5 h-5 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
+              disabled={targetCapacity <= 6 || targetCapacity <= room.players.length}
+              className="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
               title={t.decreaseSeatTooltip || "-1 Seat"}
             >
-              <Minus className="w-3 h-3" />
+              <Minus className="w-3.5 h-3.5" />
             </button>
-            <span className="text-xs font-mono font-black text-amber-400 min-w-[20px] text-center">
+            <span className="text-xs font-mono font-tabular font-black text-[#e5a93c] min-w-[24px] text-center">
               {targetCapacity}
             </span>
             <button
@@ -676,10 +677,10 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
                 setTableCapacityOverride(nextCap);
               }}
               disabled={targetCapacity >= 21}
-              className="w-5 h-5 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
+              className="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
               title={t.increaseSeatTooltip || "+1 Seat"}
             >
-              <Plus className="w-3 h-3" />
+              <Plus className="w-3.5 h-3.5" />
             </button>
           </div>
 
@@ -1480,6 +1481,7 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
           if (onHostAction) onHostAction('CLOSE_VOTING');
         }}
         onKillPlayer={onKillPlayer}
+        onHostAction={onHostAction}
         onResolveTie={(resolution, candidateIds) => {
           if (onResolveTie) {
             onResolveTie(resolution, candidateIds);

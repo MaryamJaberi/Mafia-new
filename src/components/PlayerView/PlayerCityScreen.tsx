@@ -43,6 +43,18 @@ export const PlayerCityScreen: React.FC<PlayerCityScreenProps> = ({
   const isRtl = isRtlLanguage(language);
   const isEn = language === 'en';
   const [activeTab, setActiveTab] = useState<'CITY' | 'ROLE_CARD' | 'SCRATCHPAD' | 'CHRONICLE' | 'MATRIX' | 'RULES'>('CITY');
+  // P0 Privacy Fix: Anti-peek stealth reveal with 5s auto-rehide on ROLE_CARD tab
+  const [isRoleCardPeeked, setIsRoleCardPeeked] = useState(false);
+
+  useEffect(() => {
+    if (!isRoleCardPeeked) return;
+    const timer = setTimeout(() => setIsRoleCardPeeked(false), 5000);
+    return () => clearTimeout(timer);
+  }, [isRoleCardPeeked]);
+
+  useEffect(() => {
+    if (activeTab !== 'ROLE_CARD') setIsRoleCardPeeked(false);
+  }, [activeTab]);
   const [matrixSubTab, setMatrixSubTab] = useState<'MATRIX' | 'GRAPH'>('MATRIX');
   const [showSecretRoleModal, setShowSecretRoleModal] = useState(false);
   const [accuseTargetPlayer, setAccuseTargetPlayer] = useState<Player | null>(null);
@@ -664,56 +676,75 @@ export const PlayerCityScreen: React.FC<PlayerCityScreenProps> = ({
               </button>
             </div>
 
-            {/* Quick Preview Card Body */}
+            {/* Anti-Peek Stealth Role Card (masked by default; tap to peek for 5s) */}
             {(() => {
               const completeRole = getCompleteRoleInfo(currentPlayer.role, language);
               return (
-                <div className="p-5 rounded-2xl bg-[#0a0a0c] border border-white/10 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-xs text-slate-400 block mb-1">{t.assignedRoleToYou || (isEn ? 'Role Assigned to You:' : 'نقش اختصاص‌یافته به شما:')}</span>
-                      <h2 className="text-2xl font-black text-amber-400 flex items-center gap-2">
-                        <span>{currentPlayer.customRoleName || completeRole.localizedName}</span>
-                        <span className="text-xs px-2 py-0.5 rounded-md bg-white/10 text-slate-300 font-normal">
-                          {currentPlayer.customRoleAffiliation
-                            ? (currentPlayer.customRoleAffiliation === 'MAFIA' ? (isEn ? 'Mafia Team' : 'تیم مافیا') : currentPlayer.customRoleAffiliation === 'INDEPENDENT' ? (isEn ? 'Independent' : 'نقش مستقل') : (isEn ? 'Citizen Team' : 'تیم شهروند'))
-                            : completeRole.localizedAffiliation}
-                        </span>
-                      </h2>
+                <div
+                  onClick={() => {
+                    soundEngine.playTick();
+                    setIsRoleCardPeeked(prev => !prev);
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setIsRoleCardPeeked(prev => !prev); }}
+                  className="p-5 rounded-2xl bg-[#0e121b] border border-[#e5a93c]/30 space-y-4 cursor-pointer select-none relative overflow-hidden transition-all"
+                >
+                  {!isRoleCardPeeked ? (
+                    <div className="py-10 text-center space-y-3">
+                      <div className="w-16 h-16 mx-auto rounded-2xl bg-[#e5a93c]/15 border border-[#e5a93c]/40 flex items-center justify-center text-[#e5a93c]">
+                        <EyeOff className="w-8 h-8" />
+                      </div>
+                      <div className="text-xs font-extrabold text-[#e5a93c] uppercase tracking-wider">
+                        {t.stealthProtected || 'قفل ضدنگاه فعال است'}
+                      </div>
+                      <p className="text-sm font-black text-white">
+                        {t.holdToRevealRole || 'برای مشاهده نقش محرمانه لمس کنید'}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        {t.tapToHideRole || 'بعد از ۵ ثانیه به‌طور خودکار مخفی می‌شود'}
+                      </p>
                     </div>
-                    <div className="text-3xl p-3 bg-white/5 rounded-2xl border border-white/10">
-                      {currentPlayer.avatar}
-                    </div>
-                  </div>
-
-                  <div className="text-xs text-slate-300 leading-relaxed bg-white/5 p-4 rounded-xl border border-white/5">
-                    <strong className="text-amber-300 block mb-1.5">{t.roleMissionDesc || (isEn ? 'Abilities & Night Mission:' : 'شرح توانایی و ماموریت:')}</strong>
-                    <p>{completeRole.localizedDescription}</p>
-                  </div>
-
-                  {completeRole.localizedActs && completeRole.localizedActs.length > 0 && (
-                    <div className="space-y-2">
-                      {completeRole.localizedActs.map((act, idx) => (
-                        <div key={idx} className="text-xs text-amber-200/90 leading-relaxed bg-amber-500/10 p-3.5 rounded-xl border border-amber-500/20 flex items-start gap-2">
-                          <Moon className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                          <div>
-                            <strong className="block mb-0.5 text-amber-400">{act.title}:</strong>
-                            <span>{act.description}</span>
-                          </div>
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="text-xs text-slate-400 block mb-1">{t.assignedRoleToYou || 'نقش اختصاص‌یافته به شما:'}</span>
+                          <h2 className="text-2xl font-black text-[#e5a93c] flex items-center gap-2">
+                            <span>{currentPlayer.customRoleName || completeRole.localizedName}</span>
+                            <span className="text-xs px-2 py-0.5 rounded-md bg-white/10 text-slate-300 font-normal">
+                              {completeRole.localizedAffiliation}
+                            </span>
+                          </h2>
                         </div>
-                      ))}
-                    </div>
-                  )}
+                        <div className="text-3xl p-3 bg-white/5 rounded-2xl border border-white/10">
+                          {currentPlayer.avatar}
+                        </div>
+                      </div>
 
-                  {completeRole.localizedExceptions && completeRole.localizedExceptions.length > 0 && (
-                    <div className="text-xs text-amber-300/85 bg-black/40 p-3 rounded-xl border border-zinc-800 space-y-1">
-                      <strong className="block text-amber-400 font-bold">{isEn ? 'Important Exceptions & Guidelines:' : 'استثناها و نکات کلیدی:'}</strong>
-                      <ul className="list-disc list-inside space-y-0.5 text-slate-300 text-[11px]">
-                        {completeRole.localizedExceptions.map((ex, idx) => (
-                          <li key={idx}>{ex}</li>
-                        ))}
-                      </ul>
-                    </div>
+                      <div className="text-xs text-slate-300 leading-relaxed bg-white/5 p-4 rounded-xl border border-white/5">
+                        <strong className="text-[#e5a93c] block mb-1.5">{t.roleMissionDesc || 'شرح توانایی و ماموریت:'}</strong>
+                        <p>{completeRole.localizedDescription}</p>
+                      </div>
+
+                      {completeRole.localizedActs && completeRole.localizedActs.length > 0 && (
+                        <div className="space-y-2">
+                          {completeRole.localizedActs.map((act, idx) => (
+                            <div key={idx} className="text-xs text-[#e5a93c]/90 leading-relaxed bg-[#e5a93c]/10 p-3.5 rounded-xl border border-[#e5a93c]/20 flex items-start gap-2">
+                              <Moon className="w-4 h-4 text-[#e5a93c] shrink-0 mt-0.5" />
+                              <div>
+                                <strong className="block mb-0.5 text-[#e5a93c]">{act.title}:</strong>
+                                <span>{act.description}</span>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="text-center text-[11px] text-slate-400 pt-1">
+                        🔒 {t.tapToHideRole || 'برای مخفی‌سازی مجدد لمس کنید'}
+                      </div>
+                    </>
                   )}
                 </div>
               );
@@ -749,22 +780,26 @@ export const PlayerCityScreen: React.FC<PlayerCityScreenProps> = ({
         </div>
       )}
 
-      {/* TAB 5: MATRIX (ماتریس اتهام و گراف تعامل) */}
+      {/* TAB 5: MATRIX (ماتریس اتهام و گراف تعامل — P0 Fix: prevent forging other players' accusations) */}
       {activeTab === 'MATRIX' && (
         <div className="space-y-4 animate-in fade-in">
           {matrixSubTab === 'MATRIX' ? (
-            <AccusationMatrixView 
-              players={room.players} 
-              accusations={room.accusations} 
-              onAddAccusation={(_accuserId, targetId) => onSendAccusation(targetId)} 
-              language={language} 
+            <AccusationMatrixView
+              players={room.players}
+              accusations={room.accusations}
+              onAddAccusation={(accuserId, targetId) => {
+                if (accuserId === currentPlayer.id) onSendAccusation(targetId);
+              }}
+              language={language}
             />
           ) : (
-            <AccusationGraphView 
-              players={room.players} 
-              accusations={room.accusations} 
-              onAddAccusation={(_accuserId, targetId) => onSendAccusation(targetId)} 
-              language={language} 
+            <AccusationGraphView
+              players={room.players}
+              accusations={room.accusations}
+              onAddAccusation={(accuserId, targetId) => {
+                if (accuserId === currentPlayer.id) onSendAccusation(targetId);
+              }}
+              language={language}
             />
           )}
         </div>

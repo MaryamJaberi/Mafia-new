@@ -155,7 +155,7 @@ export const FullGameTestReportModal: React.FC<FullGameTestReportModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md animate-fadeIn" dir="rtl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md animate-fadeIn" dir={language === 'fa' || language === 'ar' ? 'rtl' : 'ltr'}>
       <div 
         className="bg-[#0f1015] border border-amber-500/30 rounded-3xl w-full max-w-5xl max-h-[95vh] flex flex-col shadow-2xl overflow-hidden"
         onClick={e => e.stopPropagation()}

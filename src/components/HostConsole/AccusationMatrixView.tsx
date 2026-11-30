@@ -125,8 +125,8 @@ export const AccusationMatrixView: React.FC<AccusationMatrixViewProps> = ({
             
             {/* Column Headers (Targets) */}
             <thead>
-              <tr className="border-b border-white/10 bg-[#0a0a0c]">
-                <th className="p-3 text-xs font-bold text-slate-400 text-right sticky right-0 bg-[#0a0a0c] z-10">
+              <tr className="border-b border-white/10 bg-[#0b0d12]">
+                <th className="p-3 text-xs font-bold text-slate-400 text-start sticky start-0 bg-[#0b0d12] z-10">
                   متهم‌کننده ↓ / هدف →
                 </th>
                 {players.map(p => (
@@ -137,7 +137,7 @@ export const AccusationMatrixView: React.FC<AccusationMatrixViewProps> = ({
                     </div>
                   </th>
                 ))}
-                <th className="p-2.5 text-xs font-bold text-amber-400 bg-[#0a0a0c] min-w-[65px]">
+                <th className="p-2.5 text-xs font-bold text-[#e5a93c] bg-[#0b0d12] min-w-[65px]">
                   مجموع خروجی
                 </th>
               </tr>
@@ -152,7 +152,7 @@ export const AccusationMatrixView: React.FC<AccusationMatrixViewProps> = ({
                   <tr key={accuser.id} className="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
                     
                     {/* Row Header (Accuser) */}
-                    <td className="p-2.5 text-right font-bold text-xs text-slate-200 sticky right-0 bg-[#0f0f12] z-10 border-l border-white/5">
+                    <td className="p-2.5 text-start font-bold text-xs text-slate-200 sticky start-0 bg-[#131722] z-10 border-e border-white/5">
                       <div className="flex items-center gap-2">
                         <span className="text-lg">{accuser.avatar}</span>
                         <span className="truncate max-w-[100px]">{accuser.name}</span>
@@ -166,9 +166,9 @@ export const AccusationMatrixView: React.FC<AccusationMatrixViewProps> = ({
                       const mutualCount = matrixData.matrix[target.id]?.[accuser.id] || 0;
                       const isMutual = count > 0 && mutualCount > 0 && !isSelf;
 
-                      let cellColor = 'bg-[#0a0a0c] text-slate-500 hover:bg-white/5';
+                      let cellColor = 'bg-[#0b0d12] text-slate-600 hover:bg-white/5';
                       if (isSelf) {
-                        cellColor = 'bg-[#0a0a0c]/50 text-slate-700 cursor-not-allowed';
+                        cellColor = 'bg-[#0b0d12]/50 text-slate-700 cursor-not-allowed';
                       } else if (count >= 5) {
                         cellColor = 'bg-rose-600 text-white font-extrabold hover:bg-rose-500 shadow-md shadow-rose-950/40';
                       } else if (count >= 3) {
@@ -182,18 +182,18 @@ export const AccusationMatrixView: React.FC<AccusationMatrixViewProps> = ({
                           <button
                             onClick={() => handleCellClick(accuser.id, target.id)}
                             disabled={isSelf}
-                            className={`w-full h-10 rounded-xl flex items-center justify-center transition-all text-xs border ${
-                              isMutual ? 'border-amber-500/80 ring-1 ring-amber-500/40' : 'border-white/5'
+                            className={`w-full h-10 rounded-xl flex items-center justify-center transition-all text-xs border font-tabular ${
+                              isMutual ? 'border-[#e5a93c]/80 ring-1 ring-[#e5a93c]/40' : 'border-white/5'
                             } ${cellColor}`}
-                            title={isSelf ? 'نمی‌توان به خود اتهام زد' : `${accuser.name} به ${target.name}: ${count} بار اتهام`}
+                            title={isSelf ? '—' : `${accuser.name} → ${target.name}: ${count}`}
                           >
                             {isSelf ? '—' : count > 0 ? (
                               <span className="flex items-center gap-0.5">
                                 {count}
-                                {isMutual && <Zap className="w-2.5 h-2.5 text-amber-400 fill-current" />}
+                                {isMutual && <Zap className="w-2.5 h-2.5 text-[#e5a93c] fill-current" />}
                               </span>
                             ) : (
-                              '0'
+                              <span className="opacity-35">·</span>
                             )}
                           </button>
                         </td>
@@ -201,7 +201,7 @@ export const AccusationMatrixView: React.FC<AccusationMatrixViewProps> = ({
                     })}
 
                     {/* Total Given by Accuser */}
-                    <td className="p-2.5 font-bold text-xs text-amber-400 bg-[#0a0a0c]/60 font-mono">
+                    <td className="p-2.5 font-bold text-xs text-[#e5a93c] bg-[#0b0d12]/60 font-mono font-tabular">
                       {totalGiven}
                     </td>
 
@@ -210,8 +210,8 @@ export const AccusationMatrixView: React.FC<AccusationMatrixViewProps> = ({
               })}
 
               {/* Total Received Row (Bottom) */}
-              <tr className="bg-[#0a0a0c] font-bold text-xs border-t border-white/10">
-                <td className="p-3 text-right text-amber-400 sticky right-0 bg-[#0a0a0c] z-10 border-l border-white/5">
+              <tr className="bg-[#0b0d12] font-bold text-xs border-t border-white/10">
+                <td className="p-3 text-start text-[#e5a93c] sticky start-0 bg-[#0b0d12] z-10 border-e border-white/5">
                   مجموع دریافتی
                 </td>
                 {players.map(target => (

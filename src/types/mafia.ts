@@ -167,6 +167,8 @@ export interface Player {
   lastActiveAt?: number;
   seatNumber?: number;
   notes?: string;
+  roleClaim?: string;
+  eliminationCause?: 'NIGHT_SHOT' | 'DAY_VOTE' | 'SNIPER' | 'SLAUGHTER' | 'TERRORIST' | 'FOUL' | 'KANE';
   inDefense?: boolean;
   votesReceived?: number;
 }
@@ -265,6 +267,14 @@ export interface RoomState {
   votingTargetPlayerId?: string | null;
   defenseVotes?: Record<string, boolean>;
   eliminationVotes?: Record<string, boolean>;
+  // God Tracking & Scenario Mechanics (added from 10-agent playtest & logic audit)
+  nostradamusSide?: 'CITIZEN' | 'MAFIA' | null;
+  nostradamusScannedIds?: string[];
+  lastMoveCardDrawn?: { cardId: string; cardName: string; playerId: string; dayNumber: number } | null;
+  abilityUsage?: Record<string, number>;
+  lastBlockedTargetId?: string | null;
+  pendingKaneDeathPlayerId?: string | null;
+  hostSecretNotes?: Record<string, string>;
   createdAt: number;
   updatedAt: number;
   gameStartedAt?: number;

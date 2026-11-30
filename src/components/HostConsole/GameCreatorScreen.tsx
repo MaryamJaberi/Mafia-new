@@ -5,6 +5,8 @@ import {
   Bot, RefreshCw, Moon, Sun, Info, Trash2, Send
 } from 'lucide-react';
 import { DEFAULT_SCENARIOS, ROLE_DEFINITIONS } from '../../utils/scenarios';
+import { getLocalizedRoleName } from '../../utils/scenarioLocalization';
+import { isRtlLanguage } from '../../utils/translations';
 import { RoleId, Scenario, Language, DeckRoleItem } from '../../types/mafia';
 import { soundEngine } from '../../utils/audioSynth';
 import QRCode from 'qrcode';
@@ -20,6 +22,7 @@ interface GameCreatorScreenProps {
     gameLanguage: Language;
     hostName: string;
   }) => Promise<{ roomId: string; joinToken: string }>;
+  onProceedToConsole?: () => void;
   language: Language;
   onSelectLanguage: (lang: Language) => void;
 }
@@ -27,11 +30,13 @@ interface GameCreatorScreenProps {
 export const GameCreatorScreen: React.FC<GameCreatorScreenProps> = ({
   onBackToHome,
   onGameCreated,
+  onProceedToConsole,
   language,
   onSelectLanguage
 }) => {
   const isEn = language === 'en';
-  const Arrow = isEn ? ArrowRight : ArrowLeft;
+  const isRtl = isRtlLanguage(language);
+  const Arrow = isRtl ? ArrowLeft : ArrowRight;
 
   // 1. Scenario Selection
   const [selectedScenarioId, setSelectedScenarioId] = useState<string>('classic-10');
@@ -228,22 +233,22 @@ Please analyze this deck as a professional Mafia tournament referee in 2 to 3 co
   // If room has been created, show the created room confirmation card
   if (createdRoomInfo) {
     return (
-      <div className="min-h-screen bg-[#070709] text-zinc-100 flex flex-col justify-center items-center p-4 sm:p-8" dir={isEn ? 'ltr' : 'rtl'}>
-        <div className="w-full max-w-xl bg-gradient-to-b from-[#14141c] to-[#0c0c12] border-2 border-amber-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 text-center">
+      <div className="min-h-screen bg-[#0b0d12] text-[#f4f6fa] flex flex-col justify-center items-center p-4 sm:p-8" dir={isRtl ? 'rtl' : 'ltr'}>
+        <div className="w-full max-w-xl bg-[#131722] border border-[#e5a93c]/40 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 text-center">
           
-          <div className="w-16 h-16 rounded-3xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center mx-auto text-3xl">
+          <div className="w-16 h-16 rounded-3xl bg-[#e5a93c]/20 text-[#e5a93c] border border-[#e5a93c]/30 flex items-center justify-center mx-auto text-3xl">
             🎉
           </div>
 
           <div className="space-y-1">
-            <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/10 text-amber-300 border border-amber-500/20">
+            <span className="px-3 py-1 rounded-full text-xs font-bold bg-[#e5a93c]/10 text-[#e5a93c] border border-[#e5a93c]/25">
               {isEn ? 'Game Created Successfully' : 'بازی با موفقیت ساخته شد'}
             </span>
             <h2 className="text-2xl font-black text-white">
               {isEn ? 'Room Code: ' : 'کد اختصاصی بازی: '}
-              <span className="font-mono text-amber-400 text-3xl tracking-widest">{createdRoomInfo.roomId}</span>
+              <bdi dir="ltr" className="font-mono font-tabular text-[#e5a93c] text-3xl tracking-widest">{createdRoomInfo.roomId}</bdi>
             </h2>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-slate-400">
               {isEn
                 ? 'This code and link remain valid until game completion. Empty seats during the match are also filled via this link.'
                 : 'این کد و لینک تا پایان همین بازی معتبر می‌مانند. صندلی خالی وسط بازی نیز با همین کد و لینک پر می‌شود.'}
@@ -258,24 +263,28 @@ Please analyze this deck as a professional Mafia tournament referee in 2 to 3 co
           )}
 
           {/* Copyable Box */}
-          <div className="flex items-center gap-2 p-3 rounded-2xl bg-black/50 border border-white/10 text-xs font-mono text-zinc-300">
+          <div className="flex items-center gap-2 p-3 rounded-2xl bg-[#0b0d12] border border-white/10 text-xs font-mono text-slate-300">
             <span className="truncate flex-1 text-left" dir="ltr">{createdRoomInfo.joinUrl}</span>
             <button
               onClick={copyLink}
-              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs flex items-center gap-1.5 shrink-0 transition-all cursor-pointer"
+              className="px-4 py-2 min-h-[40px] rounded-xl bg-[#e5a93c] hover:brightness-110 text-[#0b0d12] font-extrabold text-xs flex items-center gap-1.5 shrink-0 transition-all cursor-pointer"
             >
               {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               <span>{copiedLink ? (isEn ? 'Copied!' : 'کپی شد') : (isEn ? 'Copy Link' : 'کپی لینک')}</span>
             </button>
           </div>
 
-          {/* Proceed Button */}
+          {/* Proceed Button (P0 Fix: navigates cleanly without window.location.reload wiping the room!) */}
           <button
             onClick={() => {
               soundEngine.playTick();
-              window.location.reload(); // Reloads and lands host right in the created room console
+              if (onProceedToConsole) {
+                onProceedToConsole();
+              } else {
+                onBackToHome();
+              }
             }}
-            className="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-black font-black text-sm shadow-xl shadow-amber-500/20 flex items-center justify-center gap-2 cursor-pointer"
+            className="ui-btn-primary w-full py-4 text-sm flex items-center justify-center gap-2 cursor-pointer"
           >
             <span>{isEn ? 'Enter Waiting Room & God Console' : 'ورود به اتاق انتظار و میز گرداننده'}</span>
             <Arrow className="w-5 h-5" />
@@ -286,7 +295,7 @@ Please analyze this deck as a professional Mafia tournament referee in 2 to 3 co
   }
 
   return (
-    <div className="min-h-screen bg-[#090b11] text-slate-100 p-4 sm:p-8 font-sans selection:bg-amber-500 selection:text-black" dir={isEn ? 'ltr' : 'rtl'}>
+    <div className="min-h-screen bg-[#0b0d12] text-[#f4f6fa] p-4 sm:p-8 font-sans selection:bg-[#e5a93c] selection:text-[#0b0d12]" dir={isRtl ? 'rtl' : 'ltr'}>
       <div className="max-w-4xl mx-auto space-y-6">
         
         {/* Top Bar with Back Button */}
@@ -462,13 +471,13 @@ Please analyze this deck as a professional Mafia tournament referee in 2 to 3 co
                       : 'bg-emerald-950/40 border-emerald-500/40 text-emerald-300'
                   }`}
                 >
-                  <span>{def.nameKey?.replace('role_', '') || item.roleId}</span>
+                  <span>{getLocalizedRoleName(item.roleId, language)}</span>
                   {def.counterpartRoleName && (
                     <span className="text-[10px] opacity-70">⚔️ {def.counterpartRoleName}</span>
                   )}
                   <button
                     onClick={() => handleRemoveRoleFromDeck(idx)}
-                    className="hover:text-red-400 p-0.5 rounded ml-1 cursor-pointer"
+                    className="hover:text-red-400 p-0.5 rounded ms-1 cursor-pointer"
                     title={isEn ? "Remove card" : "حذف کارت"}
                   >
                     <Trash2 className="w-3 h-3" />
@@ -480,7 +489,7 @@ Please analyze this deck as a professional Mafia tournament referee in 2 to 3 co
 
           {/* Quick Add Roles Selector */}
           <div className="pt-2 border-t border-white/5">
-            <div className="text-xs font-bold text-zinc-400 mb-2">{isEn ? 'Add counterpart roles to deck:' : 'افزودن کارت‌های متقابل به دک:'}</div>
+            <div className="text-xs font-bold text-slate-400 mb-2">{isEn ? 'Add counterpart roles to deck:' : 'افزودن کارت‌های متقابل به دک:'}</div>
             <div className="flex flex-wrap gap-1.5">
               {['GODFATHER', 'DOCTOR_LECTER', 'MATADOR', 'NATASHA', 'DOCTOR', 'DETECTIVE', 'SNIPER', 'ARMORED', 'BARTENDER', 'PSYCHOLOGIST', 'GUNNER', 'ZODIAC'].map(r => {
                 const def = ROLE_DEFINITIONS[r];
@@ -489,10 +498,10 @@ Please analyze this deck as a professional Mafia tournament referee in 2 to 3 co
                   <button
                     key={r}
                     onClick={() => handleAddRoleToDeck(r)}
-                    className="px-2.5 py-1 rounded-lg bg-[#181822] hover:bg-white/10 text-zinc-300 text-[11px] font-bold border border-white/5 flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-[#1b2130] hover:bg-white/10 text-slate-200 text-[11px] font-bold border border-white/8 flex items-center gap-1 cursor-pointer"
                   >
-                    <Plus className="w-3 h-3 text-amber-400" />
-                    <span>{def.nameKey?.replace('role_', '')}</span>
+                    <Plus className="w-3 h-3 text-[#e5a93c]" />
+                    <span>{getLocalizedRoleName(r, language)}</span>
                   </button>
                 );
               })}

@@ -146,7 +146,7 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md animate-in fade-in" dir={isFa ? 'rtl' : 'ltr'}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md animate-in fade-in" dir={language === 'fa' || language === 'ar' ? 'rtl' : 'ltr'}>
       <div className="relative w-full max-w-2xl bg-[#0e111a] border border-amber-500/30 rounded-3xl shadow-2xl flex flex-col overflow-hidden max-h-[90vh]">
         
         {/* Header */}

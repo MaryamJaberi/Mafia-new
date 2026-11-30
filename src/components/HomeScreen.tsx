@@ -271,22 +271,22 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </p>
         </div>
 
-        {/* Active Game Alert Banner with Terminate & Delete Option */}
-        {activeRoom && onReturnToActiveRoom && (
-          <div className="p-3 sm:p-3.5 rounded-2xl bg-gradient-to-r from-amber-500/15 via-black/40 to-rose-500/15 border border-amber-500/30 flex flex-wrap items-center justify-between gap-3 shadow-lg shadow-amber-500/5 animate-in fade-in">
+        {/* Active Game Alert Banner — P1 Fix: only show if a real match has players or moved past empty LOBBY */}
+        {activeRoom && onReturnToActiveRoom && (activeRoom.players.length > 0 || activeRoom.phase !== 'LOBBY') && (
+          <div className="p-3 sm:p-3.5 rounded-2xl bg-[#131722] border border-[#e5a93c]/35 flex flex-wrap items-center justify-between gap-3 shadow-lg animate-in fade-in">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping shrink-0" />
+              <span className="w-2.5 h-2.5 rounded-full bg-teal-400 shrink-0" />
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-black text-amber-300 truncate">
+                  <span className="text-xs font-black text-[#e5a93c] truncate">
                     {isEn ? 'Active Game in Progress' : 'مسابقه فعال در حال اجرا'}
                   </span>
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono border border-rose-500/30">
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-300 font-mono border border-teal-500/30">
                     LIVE
                   </span>
                 </div>
                 <div className="text-[11px] text-slate-300 font-mono truncate">
-                  {isEn ? `Room: ${activeRoom.roomId} • Phase: ${activeRoom.phase} • Day ${activeRoom.dayNumber}` : `کد اتاق: ${activeRoom.roomId} • فاز: ${activeRoom.phase} • روز ${activeRoom.dayNumber}`}
+                  <bdi dir="ltr" className="font-tabular">{activeRoom.roomId}</bdi> · {activeRoom.phase} · {isEn ? 'Day' : 'روز'} <bdi dir="ltr" className="font-tabular">{activeRoom.dayNumber}</bdi>
                 </div>
               </div>
             </div>
@@ -358,13 +358,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   ? 'Select scenario, auto-balance roles, speech timer, night order checklist, and live referee tools.' 
                   : 'انتخاب سناریو، بالانس هوشمند نقش‌ها، تایمر صوتی صحبت، استعلام شب و ابزارهای داوری.'}
               </p>
-              {/* Cute mini feature tags */}
-              <div className="flex items-center gap-2 text-[10px] text-amber-300/80 pt-1 font-semibold">
-                <span>⏱️ تایمر صوتی</span>
+              {/* Localized mini feature tags */}
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#e5a93c]/85 pt-1 font-semibold">
+                <span>⏱️ {isEn ? 'Audio Timer' : 'تایمر صوتی'}</span>
                 <span>·</span>
-                <span>🌙 استعلام شب</span>
+                <span>🌙 {isEn ? 'Night Engine' : 'استعلام شب'}</span>
                 <span>·</span>
-                <span>⚖️ بالانس خودکار</span>
+                <span>⚖️ {isEn ? 'Auto-Balance' : 'بالانس خودکار'}</span>
               </div>
             </div>
 
