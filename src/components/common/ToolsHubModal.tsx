@@ -64,7 +64,7 @@ export const ToolsHubModal: React.FC<ToolsHubModalProps> = ({
   }, []);
 
   const t = translations[language] || translations.fa;
-  const isRtl = language !== 'en';
+  const isRtl = language === 'fa' || language === 'ar';
   const isAuthorizedAdmin = isSuperAdmin(currentUser);
 
   if (!isOpen) return null;

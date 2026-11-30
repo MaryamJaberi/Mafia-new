@@ -255,11 +255,15 @@ export const PlayerGrid: React.FC<PlayerGridProps> = ({
                     onChange={(e) => onChangeRole(player.id, e.target.value as RoleId)}
                     className={`w-full text-xs font-bold rounded-xl px-2.5 py-1.5 border cursor-pointer focus:outline-none transition-colors ${roleDef.teamColor}`}
                   >
-                    {Object.keys(ROLE_DEFINITIONS).map(roleKey => (
-                      <option key={roleKey} value={roleKey} className="bg-[#0f0f12] text-slate-200 font-medium">
-                        {translations[language][`role_${roleKey}`] || roleKey} ({ROLE_DEFINITIONS[roleKey as RoleId]?.affiliation === 'MAFIA' ? 'مافیا' : 'شهروند'})
-                      </option>
-                    ))}
+                    {Object.keys(ROLE_DEFINITIONS).map(roleKey => {
+                      const aff = ROLE_DEFINITIONS[roleKey as RoleId]?.affiliation;
+                      const affLabel = aff === 'MAFIA' ? (t.mafiaTeam || 'مافیا') : aff === 'INDEPENDENT' ? (t.independentTeam || 'مستقل') : (t.citizensTeam || 'شهروند');
+                      return (
+                        <option key={roleKey} value={roleKey} className="bg-[#131722] text-slate-200 font-medium">
+                          {(translations[language] || translations.fa)[`role_${roleKey}`] || roleKey} ({affLabel})
+                        </option>
+                      );
+                    })}
                   </select>
                 </div>
               </div>

@@ -54,11 +54,18 @@ export const BugReportModal: React.FC<BugReportModalProps> = ({
 
   const loadServerReports = async () => {
     setIsLoadingServerReports(true);
+    if (import.meta.env.VITE_STATIC_HOSTING === 'true') {
+      setServerReports(bugTracker.getPendingReports());
+      setIsLoadingServerReports(false);
+      return;
+    }
     try {
       const res = await fetch('/api/bug-reports');
       if (res.ok) {
         const data = await res.json();
         setServerReports(data.reports || []);
+      } else {
+        setServerReports(bugTracker.getPendingReports());
       }
     } catch {
       // Offline fallback

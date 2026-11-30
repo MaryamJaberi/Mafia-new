@@ -417,7 +417,7 @@ export const GlobalGodInfoDrawer: React.FC<GlobalGodInfoDrawerProps> = ({
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">
-                      {role.descriptionKey}
+                      {(translations[language] || translations.fa)[role.descriptionKey] || role.descriptionKey}
                     </p>
                   </div>
                 );

@@ -28,7 +28,7 @@ export const RoleGuideModal: React.FC<RoleGuideModalProps> = ({
 }) => {
   const t = translations[language] || translations.fa;
   const isEn = language === 'en';
-  const isRtl = language !== 'en';
+  const isRtl = language === 'fa' || language === 'ar';
 
   const [selectedRoleId, setSelectedRoleId] = useState<RoleId>(initialRoleId || 'GODFATHER');
   const [searchQuery, setSearchQuery] = useState('');
@@ -97,8 +97,8 @@ export const RoleGuideModal: React.FC<RoleGuideModalProps> = ({
         {/* Modal Body: Sidebar list + Detail view */}
         <div className="grid grid-cols-1 md:grid-cols-12 flex-1 overflow-hidden">
           
-          {/* Left Column: Search & Role List */}
-          <div className="md:col-span-4 border-b md:border-b-0 md:border-l border-white/10 p-4 bg-[#0a0a0c]/60 flex flex-col gap-3 overflow-hidden">
+          {/* Left Column: Search & Role List (capped height on mobile 390px so detail pane stays visible) */}
+          <div className="md:col-span-4 border-b md:border-b-0 md:border-e border-white/10 p-4 bg-[#0b0d12]/70 flex flex-col gap-3 overflow-hidden max-h-[32vh] md:max-h-none">
             
             {/* Search Box */}
             <div className="relative">

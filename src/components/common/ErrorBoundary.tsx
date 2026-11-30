@@ -76,7 +76,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
 
             {/* Error Message Box */}
             {this.state.error && (
-              <div className="p-4 rounded-2xl bg-black/60 border border-white/10 text-right font-mono text-xs text-rose-300 overflow-x-auto max-h-36">
+              <div className="p-4 rounded-2xl bg-black/60 border border-white/10 text-left font-mono text-xs text-rose-300 overflow-x-auto max-h-36" dir="ltr">
                 <div className="font-bold text-rose-400 mb-1">{this.state.error.name}:</div>
                 <div>{this.state.error.message}</div>
               </div>

@@ -68,7 +68,8 @@ export function getLocalGameHistory(): GameHistoryItem[] {
   try {
     const raw = localStorage.getItem(HISTORY_KEY);
     if (!raw) return [];
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((item) => item && typeof item === 'object' && Array.isArray(item.players)) : [];
   } catch {
     return [];
   }
@@ -105,7 +106,8 @@ export function saveGameToHistory(historyOrRoom: RoomState | GameHistoryItem | R
         name: p.name,
         role: p.role,
         isAlive: p.isAlive,
-        avatar: p.avatar
+        avatar: p.avatar,
+        seatNumber: p.seatNumber
       })),
       totalAccusations: room.accusations.length,
       accusations: room.accusations,
@@ -149,14 +151,17 @@ export function exportHistoryAsJson(): string {
   a.href = url;
   a.download = `mafia_host_history_${Date.now()}.json`;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
   return jsonStr;
 }
 
 export function importHistoryFromJson(jsonStr: string): boolean {
   try {
     const parsed = JSON.parse(jsonStr);
-    if (Array.isArray(parsed)) {
+    if (
+      Array.isArray(parsed) &&
+      parsed.every((item) => item && typeof item === 'object' && typeof item.id === 'string' && Array.isArray(item.players))
+    ) {
       localStorage.setItem(HISTORY_KEY, JSON.stringify(parsed));
       return true;
     }

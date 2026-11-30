@@ -18,12 +18,13 @@ export const FlutterExportModal: React.FC<FlutterExportModalProps> = ({
   onClose,
   language
 }) => {
-  if (!isOpen) return null;
-  const t = translations[language];
+  const t = translations[language] || translations.fa;
   const isEn = language === 'en';
 
   const [activeFile, setActiveFile] = useState<string>('pubspec.yaml');
   const [copied, setCopied] = useState(false);
+
+  if (!isOpen) return null;
 
   const flutterFiles: Record<string, string> = {
     'pubspec.yaml': `name: mafia_host_os

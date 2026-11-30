@@ -103,16 +103,16 @@ export const DualSimulatorView: React.FC<DualSimulatorViewProps> = (props) => {
 
         {/* Simulated Player Switcher */}
         {room.players.length > 0 && (
-          <div className="flex items-center gap-2 bg-[#0a0a0c] p-1.5 px-3 rounded-2xl border border-white/10">
-            <Smartphone className="w-4 h-4 text-amber-400" />
+          <div className="flex flex-wrap items-center gap-2 bg-[#0b0d12] p-1.5 px-3 rounded-2xl border border-white/10 max-w-full">
+            <Smartphone className="w-4 h-4 text-[#e5a93c] shrink-0" />
             <span className="text-xs text-slate-400 font-bold">{isEn ? 'Simulate Player Phone:' : 'شبیه‌سازی گوشی بازیکن:'}</span>
             <select
-              value={selectedSimPlayerId}
+              value={simulatedPlayer?.id || ''}
               onChange={(e) => setSelectedSimPlayerId(e.target.value)}
-              className="bg-[#0f0f12] border border-white/10 text-slate-200 text-xs font-bold rounded-xl px-2.5 py-1 focus:outline-none"
+              className="bg-[#131722] border border-white/10 text-slate-200 text-xs font-bold rounded-xl px-2.5 py-1.5 focus:outline-none max-w-full"
             >
               {room.players.map(p => (
-                <option key={p.id} value={p.id} className="bg-[#0f0f12] text-slate-200">
+                <option key={p.id} value={p.id} className="bg-[#131722] text-slate-200">
                   {p.avatar} {p.name} ({p.role}) {p.isAlive ? (isEn ? '• Alive' : '• زنده') : (isEn ? '• Out' : '• حذف')}
                 </option>
               ))}

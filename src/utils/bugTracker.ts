@@ -224,6 +224,12 @@ class BugTracker {
       recentLogs: this.getRecentLogs()
     };
 
+    // Skip remote POST on static hosting (e.g. GitHub Pages) to avoid 404/405 console spam
+    if (import.meta.env.VITE_STATIC_HOSTING === 'true') {
+      this.savePendingReport(payload);
+      return reportId;
+    }
+
     // Try sending immediately
     try {
       const response = await fetch('/api/report-bug', {

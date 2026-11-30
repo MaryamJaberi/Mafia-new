@@ -25,7 +25,6 @@ export const GameHistoryModal: React.FC<GameHistoryModalProps> = ({
   onReplaySet,
   language
 }) => {
-  if (!isOpen) return null;
   const t = translations[language] || translations.fa;
   const isRtl = isRtlLanguage(language);
 
@@ -33,12 +32,15 @@ export const GameHistoryModal: React.FC<GameHistoryModalProps> = ({
   const [selectedEntry, setSelectedEntry] = useState<GameHistoryEntry | null>(null);
 
   useEffect(() => {
+    if (!isOpen) return;
     const loaded = loadGameHistory();
     setHistory(loaded);
     if (loaded.length > 0 && !selectedEntry) {
       setSelectedEntry(loaded[0]);
     }
   }, [isOpen]);
+
+  if (!isOpen) return null;
 
   const handleDelete = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -69,16 +71,17 @@ export const GameHistoryModal: React.FC<GameHistoryModalProps> = ({
       }
     };
     reader.readAsText(file);
+    e.target.value = '';
   };
 
   const handleReplay = (autoStart: boolean) => {
     if (!selectedEntry || !onReplaySet) return;
     soundEngine.playGong();
-    const replayPlayers: Player[] = selectedEntry.players.map((p, idx) => ({
+    const replayPlayers: Player[] = (selectedEntry.players || []).map((p, idx) => ({
       id: p.id || `player_${idx + 1}`,
       name: p.name,
       role: p.role,
-      isAlive: p.isAlive ?? true,
+      isAlive: true,
       avatar: p.avatar || '👤',
       isConnected: true,
       isReady: true,

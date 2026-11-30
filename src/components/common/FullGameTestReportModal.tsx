@@ -20,11 +20,17 @@ export const FullGameTestReportModal: React.FC<FullGameTestReportModalProps> = (
   onApplyGameToRoom,
   language = 'fa'
 }) => {
-  const [simulationData, setSimulationData] = useState<FullGameSimulationResult>(() => run18PlayerFullGameSimulation());
+  const [simulationData, setSimulationData] = useState<FullGameSimulationResult | null>(null);
   const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'TIMELINE' | 'NIGHT_MATRIX' | 'PLAYERS' | 'PRINT_PREVIEW'>('PRINT_PREVIEW');
   const [isRegenerating, setIsRegenerating] = useState(false);
 
-  if (!isOpen) return null;
+  React.useEffect(() => {
+    if (isOpen && !simulationData) {
+      setSimulationData(run18PlayerFullGameSimulation());
+    }
+  }, [isOpen, simulationData]);
+
+  if (!isOpen || !simulationData) return null;
 
   const handleRerun = () => {
     setIsRegenerating(true);

@@ -19,27 +19,37 @@ export const PlayerPrivateScratchpad: React.FC<PlayerPrivateScratchpadProps> = (
 }) => {
   const isRtl = isRtlLanguage(language);
   const storageKey = `scratchpad_${room.roomId}_${currentPlayer.id}`;
+  const loadedKeyRef = React.useRef<string>(storageKey);
 
-  const [stances, setStances] = useState<Record<string, StanceType>>(() => {
+  const loadForKey = (key: string) => {
     try {
-      const saved = localStorage.getItem(storageKey);
-      return saved ? JSON.parse(saved) : {};
+      const savedS = localStorage.getItem(key);
+      const savedN = localStorage.getItem(`${key}_notes`);
+      return {
+        stances: savedS ? JSON.parse(savedS) : {},
+        notes: savedN ? JSON.parse(savedN) : {}
+      };
     } catch {
-      return {};
+      return { stances: {}, notes: {} };
     }
-  });
+  };
 
-  const [notes, setNotes] = useState<Record<string, string>>(() => {
-    try {
-      const saved = localStorage.getItem(`${storageKey}_notes`);
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
+  const [stances, setStances] = useState<Record<string, StanceType>>(() => loadForKey(storageKey).stances);
+  const [notes, setNotes] = useState<Record<string, string>>(() => loadForKey(storageKey).notes);
 
-  // Save changes to localStorage
+  // Reload cleanly when switching room or simulated player so we NEVER overwrite another player's notes
   useEffect(() => {
+    if (loadedKeyRef.current !== storageKey) {
+      const fresh = loadForKey(storageKey);
+      loadedKeyRef.current = storageKey;
+      setStances(fresh.stances);
+      setNotes(fresh.notes);
+    }
+  }, [storageKey]);
+
+  // Save changes to localStorage only when loadedKey matches current storageKey
+  useEffect(() => {
+    if (loadedKeyRef.current !== storageKey) return;
     try {
       localStorage.setItem(storageKey, JSON.stringify(stances));
     } catch (e) {
@@ -48,6 +58,7 @@ export const PlayerPrivateScratchpad: React.FC<PlayerPrivateScratchpadProps> = (
   }, [stances, storageKey]);
 
   useEffect(() => {
+    if (loadedKeyRef.current !== storageKey) return;
     try {
       localStorage.setItem(`${storageKey}_notes`, JSON.stringify(notes));
     } catch (e) {

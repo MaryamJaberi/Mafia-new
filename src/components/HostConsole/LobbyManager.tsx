@@ -790,66 +790,74 @@ export const LobbyManager: React.FC<LobbyManagerProps> = ({
         </div>
       </div>
 
-      {/* Preset Scenarios Full Modal */}
-      <PresetScenariosModal
-        isOpen={isPresetScenariosModalOpen}
-        onClose={() => setIsPresetScenariosModalOpen(false)}
-        language={language}
-        currentScenarioId={room.scenarioId}
-        onSelectScenario={(sc) => handleSelectScenario(sc)}
-        onOpenDeckEditorWithScenario={(sc) => handleOpenDeckWithScenario(sc)}
-      />
+      {/* Lazy-Loaded Modals wrapped in Suspense & gated by open state */}
+      <React.Suspense fallback={null}>
+        {isPresetScenariosModalOpen && (
+          <PresetScenariosModal
+            isOpen={isPresetScenariosModalOpen}
+            onClose={() => setIsPresetScenariosModalOpen(false)}
+            language={language}
+            currentScenarioId={room.scenarioId}
+            onSelectScenario={(sc) => handleSelectScenario(sc)}
+            onOpenDeckEditorWithScenario={(sc) => handleOpenDeckWithScenario(sc)}
+          />
+        )}
 
-      {/* Deck Builder & Role Customizer Modal */}
-      {isDeckBuilderOpen && (
-        <DeckBuilderModal
-          language={language}
-          isOpen={isDeckBuilderOpen}
-          onClose={() => setIsDeckBuilderOpen(false)}
-          onConfirmDeck={handleConfirmDeck}
-          initialDeck={
-            editingScenarioForDeck
-              ? editingScenarioForDeck.roles.map((r, i) => ({ id: `role_${i}_${r}`, roleId: r }))
-              : undefined
-          }
-          initialScenarioName={editingScenarioForDeck?.name}
-        />
-      )}
+        {isDeckBuilderOpen && (
+          <DeckBuilderModal
+            language={language}
+            isOpen={isDeckBuilderOpen}
+            onClose={() => setIsDeckBuilderOpen(false)}
+            onConfirmDeck={handleConfirmDeck}
+            initialDeck={
+              editingScenarioForDeck
+                ? editingScenarioForDeck.roles.map((r, i) => ({ id: `role_${i}_${r}`, roleId: r }))
+                : undefined
+            }
+            initialScenarioName={editingScenarioForDeck?.name}
+          />
+        )}
 
-      {/* Other Modals */}
-      <RoleGuideModal
-        isOpen={isRoleGuideOpen}
-        onClose={() => setIsRoleGuideOpen(false)}
-        language={language}
-      />
+        {isRoleGuideOpen && (
+          <RoleGuideModal
+            isOpen={isRoleGuideOpen}
+            onClose={() => setIsRoleGuideOpen(false)}
+            language={language}
+          />
+        )}
 
-      <HouseRulesModal
-        isOpen={isHouseRulesOpen}
-        onClose={() => setIsHouseRulesOpen(false)}
-        room={room}
-        onSaveRules={(rules) => {
-          if (onUpdateHouseRules) {
-            onUpdateHouseRules(rules);
-          }
-        }}
-        language={language}
-      />
+        {isHouseRulesOpen && (
+          <HouseRulesModal
+            isOpen={isHouseRulesOpen}
+            onClose={() => setIsHouseRulesOpen(false)}
+            room={room}
+            onSaveRules={(rules) => {
+              if (onUpdateHouseRules) {
+                onUpdateHouseRules(rules);
+              }
+            }}
+            language={language}
+          />
+        )}
 
-      {room && (
-        <GameProfileModal
-          isOpen={isGameProfileOpen}
-          onClose={() => setIsGameProfileOpen(false)}
-          room={room}
-          language={language}
-        />
-      )}
+        {isGameProfileOpen && room && (
+          <GameProfileModal
+            isOpen={isGameProfileOpen}
+            onClose={() => setIsGameProfileOpen(false)}
+            room={room}
+            language={language}
+          />
+        )}
 
-      <InteractiveMatrixModal
-        isOpen={isMatrixModalOpen}
-        onClose={() => setIsMatrixModalOpen(false)}
-        language={language}
-        initialScenarioId={room.scenarioId}
-      />
+        {isMatrixModalOpen && (
+          <InteractiveMatrixModal
+            isOpen={isMatrixModalOpen}
+            onClose={() => setIsMatrixModalOpen(false)}
+            language={language}
+            initialScenarioId={room.scenarioId}
+          />
+        )}
+      </React.Suspense>
 
     </div>
   );

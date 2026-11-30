@@ -50,7 +50,7 @@ export const HouseRulesModal: React.FC<HouseRulesModalProps> = ({
 
   const handleSave = () => {
     soundEngine.playGong();
-    onSaveRules(rules);
+    onSaveRules?.(rules);
     onClose();
   };
 
@@ -60,9 +60,16 @@ export const HouseRulesModal: React.FC<HouseRulesModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md overflow-hidden animate-in fade-in">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md overflow-hidden animate-in fade-in"
+      dir={language === 'fa' || language === 'ar' ? 'rtl' : 'ltr'}
+    >
       
-      <div className="relative w-full max-w-3xl max-h-[90vh] bg-[#0d0d16] border border-amber-500/35 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-3xl max-h-[90vh] bg-[#131722] border border-[#e5a93c]/35 rounded-3xl shadow-2xl flex flex-col overflow-hidden"
+      >
         
         {/* Header */}
         <div className="p-5 border-b border-white/10 bg-[#131320] flex items-center justify-between">

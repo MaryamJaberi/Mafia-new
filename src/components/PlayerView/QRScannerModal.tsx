@@ -52,46 +52,75 @@ export const QRScannerModal: React.FC<QRScannerModalProps> = ({
     }
   }, [isOpen, initialRoomId]);
 
-  // Manage Camera Life Cycle
+  // Manage Camera Life Cycle with async cancellation guard & BarcodeDetector scan loop
   useEffect(() => {
+    let cancelled = false;
+    let scanTimer: ReturnType<typeof setInterval> | null = null;
+
     if (isOpen && activeTab === 'CAMERA') {
-      startCamera();
+      (async () => {
+        setCameraError(null);
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            if (!cancelled) setCameraError(isEn ? 'Camera API is not supported in this browser environment.' : 'دسترسی به دوربین در این مرورگر پشتیبانی نمی‌شود.');
+            return;
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'environment' }
+          });
+          if (cancelled) {
+            stream.getTracks().forEach(t => t.stop());
+            return;
+          }
+          streamRef.current = stream;
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+            videoRef.current.play().catch(() => {});
+          }
+          setIsCameraActive(true);
+
+          // Native BarcodeDetector QR scanning when supported
+          const BarcodeDetectorCtor = (window as any).BarcodeDetector;
+          if (BarcodeDetectorCtor) {
+            const detector = new BarcodeDetectorCtor({ formats: ['qr_code'] });
+            scanTimer = setInterval(async () => {
+              if (cancelled || !videoRef.current || videoRef.current.readyState < 2) return;
+              try {
+                const codes = await detector.detect(videoRef.current);
+                if (codes && codes.length > 0 && codes[0].rawValue) {
+                  extractRoomAndToken(codes[0].rawValue);
+                }
+              } catch {
+                // ignore frame decode errors
+              }
+            }, 450);
+          }
+        } catch (err: any) {
+          if (!cancelled) {
+            console.warn('Camera access denied or unavailable:', err);
+            setCameraError(isEn ? 'Camera permission was denied or camera is unavailable. Please enter code manually.' : 'دسترسی به دوربین داده نشد یا دستگاه دوربین ندارد. لطفاً کد اتاق را به صورت دستی وارد کنید.');
+            setIsCameraActive(false);
+          }
+        }
+      })();
     } else {
       stopCamera();
     }
 
     return () => {
+      cancelled = true;
+      if (scanTimer) clearInterval(scanTimer);
       stopCamera();
     };
   }, [isOpen, activeTab]);
-
-  const startCamera = async () => {
-    setCameraError(null);
-    try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setCameraError(isEn ? 'Camera API is not supported in this browser environment.' : 'دسترسی به دوربین در این مرورگر پشتیبانی نمی‌شود.');
-        return;
-      }
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' }
-      });
-      streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        videoRef.current.play();
-      }
-      setIsCameraActive(true);
-    } catch (err: any) {
-      console.warn('Camera access denied or unavailable:', err);
-      setCameraError(isEn ? 'Camera permission was denied or camera is unavailable. Please enter code manually.' : 'دسترسی به دوربین داده نشد یا دستگاه دوربین ندارد. لطفاً کد اتاق را به صورت دستی وارد کنید.');
-      setIsCameraActive(false);
-    }
-  };
 
   const stopCamera = () => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(track => track.stop());
       streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
     }
     setIsCameraActive(false);
   };

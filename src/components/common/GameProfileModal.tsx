@@ -7,6 +7,7 @@ import { RoomState, RoleId, Language } from '../../types/mafia';
 import { ROLE_DEFINITIONS, DEFAULT_SCENARIOS } from '../../utils/scenarios';
 import { DEFAULT_HOUSE_RULES } from '../../data/matrixData';
 import { soundEngine } from '../../utils/audioSynth';
+import { translations } from '../../utils/translations';
 
 interface GameProfileModalProps {
   isOpen: boolean;
@@ -231,7 +232,7 @@ export const GameProfileModal: React.FC<GameProfileModalProps> = ({
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-1">
                             <span className="text-xs font-bold text-slate-100 truncate">
-                              {def.nameKey}
+                              {(translations[language] || translations.fa)[def.nameKey] || def.nameKey}
                             </span>
                             {count > 1 && (
                               <span className="text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-amber-300 font-bold">

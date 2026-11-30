@@ -34,28 +34,29 @@ export const PhaseControlBar: React.FC<PhaseControlBarProps> = ({
     setIsRunning(room.isTimerRunning);
   }, [room.timerSeconds, room.isTimerRunning]);
 
-  // Local interval loop for smooth second-by-second countdown
+  // Local interval loop (pure updater — side effects run in separate effect below)
   useEffect(() => {
     if (!isRunning) return;
 
     const interval = setInterval(() => {
       setSecondsLeft(prev => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          setIsRunning(false);
-          onTimerControl(0, room.timerTotal, false);
-          soundEngine.playGong();
-          return 0;
-        }
-        if (prev <= 6) {
-          soundEngine.playTick();
-        }
+        if (prev <= 1) return 0;
+        if (prev <= 6) soundEngine.playTick();
         return prev - 1;
       });
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [isRunning, room.timerTotal, onTimerControl]);
+  }, [isRunning]);
+
+  // Handle timer reaching 0 safely outside state updater
+  useEffect(() => {
+    if (isRunning && secondsLeft === 0) {
+      setIsRunning(false);
+      onTimerControl(0, room.timerTotal, false);
+      soundEngine.playGong();
+    }
+  }, [isRunning, secondsLeft, room.timerTotal, onTimerControl]);
 
   const toggleTimer = () => {
     const nextRunning = !isRunning;
@@ -97,6 +98,9 @@ export const PhaseControlBar: React.FC<PhaseControlBarProps> = ({
     } else if (room.phase === 'NIGHT') {
       onSetPhase('DAY_DISCUSSION', room.dayNumber + 1);
       soundEngine.playMorningDawn();
+    } else {
+      onSetPhase('DAY_DISCUSSION', room.dayNumber || 1);
+      soundEngine.playGong();
     }
   };
 

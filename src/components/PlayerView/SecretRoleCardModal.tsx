@@ -86,9 +86,9 @@ export const SecretRoleCardModal: React.FC<SecretRoleCardModalProps> = ({
           </div>
           <button
             onClick={toggleLock}
-            className="px-2.5 py-1 rounded-xl bg-black/40 hover:bg-black/70 text-[10px] text-amber-300 border border-amber-500/30 cursor-pointer"
+            className="px-2.5 py-1.5 rounded-xl bg-black/40 hover:bg-black/70 text-[11px] text-[#e5a93c] border border-[#e5a93c]/30 cursor-pointer"
           >
-            {isLockedOpen ? (isEn ? 'Auto-Cover ON' : 'حالت امن فعال') : (isEn ? 'Lock Open' : 'قفل نمایش')}
+            {isLockedOpen ? (isEn ? 'Locked Open (Tap to Cover)' : 'قفل باز (لمس برای پوشاندن)') : (isEn ? 'Auto-Cover ON' : 'پوشش خودکار فعال')}
           </button>
         </div>
 
@@ -100,10 +100,12 @@ export const SecretRoleCardModal: React.FC<SecretRoleCardModalProps> = ({
             onMouseLeave={handleHoldEnd}
             onTouchStart={handleHoldStart}
             onTouchEnd={handleHoldEnd}
+            onTouchCancel={handleHoldEnd}
+            onContextMenu={(e) => e.preventDefault()}
             className={`w-full py-4 rounded-2xl font-black text-sm flex items-center justify-center gap-2 transition-all cursor-pointer select-none shadow-lg ${
               isRevealed
-                ? 'bg-emerald-500 text-black shadow-emerald-500/20'
-                : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-600 active:scale-95'
+                ? 'bg-teal-500 text-[#0b0d12] shadow-teal-500/20'
+                : 'bg-[#1b2130] hover:bg-[#242c40] text-slate-100 border border-white/12 active:scale-95'
             }`}
           >
             {isRevealed ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
@@ -117,7 +119,7 @@ export const SecretRoleCardModal: React.FC<SecretRoleCardModalProps> = ({
 
         {/* The Confidential Card Container */}
         <div 
-          className="w-full p-5 rounded-3xl bg-gradient-to-b from-[#181822] to-[#101016] border-2 border-zinc-700/60 shadow-2xl flex flex-col justify-between text-right relative overflow-hidden min-h-[360px]"
+          className="w-full p-5 rounded-3xl bg-[#131722] border border-white/12 shadow-2xl flex flex-col justify-between text-start relative overflow-hidden min-h-[360px]"
           dir={language === 'fa' || language === 'ar' ? 'rtl' : 'ltr'}
         >
           {!isRevealed ? (
@@ -152,11 +154,11 @@ export const SecretRoleCardModal: React.FC<SecretRoleCardModalProps> = ({
                 </div>
                 
                 <span className={`text-[11px] font-black px-3 py-1 rounded-xl border ${
-                  affiliationText.includes('مافیا')
+                  (player.customRoleAffiliation || roleInfo.affiliation) === 'MAFIA'
                     ? 'bg-rose-950/40 text-rose-300 border-rose-500/40'
-                    : affiliationText.includes('مستقل')
-                    ? 'bg-purple-950/40 text-purple-300 border-purple-500/40'
-                    : 'bg-emerald-950/40 text-emerald-300 border-emerald-500/40'
+                    : (player.customRoleAffiliation || roleInfo.affiliation) === 'INDEPENDENT'
+                    ? 'bg-indigo-950/40 text-indigo-300 border-indigo-500/40'
+                    : 'bg-teal-950/40 text-teal-300 border-teal-500/40'
                 }`}>
                   {affiliationText}
                 </span>

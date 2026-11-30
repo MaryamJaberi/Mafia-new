@@ -33,7 +33,7 @@ export const OnlineMeetingModal: React.FC<OnlineMeetingModalProps> = ({
 
   if (!isOpen) return null;
 
-  const isRtl = language !== 'en';
+  const isRtl = language === 'fa' || language === 'ar';
 
   const handleCopy = () => {
     if (currentMeetingUrl) {

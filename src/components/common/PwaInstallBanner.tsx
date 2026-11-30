@@ -45,15 +45,19 @@ export const PwaInstallBanner: React.FC<PwaInstallBannerProps> = ({ language }) 
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstall);
 
-    // Listen for successful install
-    window.addEventListener('appinstalled', () => {
+    // Listen for successful install (with proper cleanup)
+    let hideTimeout: ReturnType<typeof setTimeout> | null = null;
+    const handleAppInstalled = () => {
       setInstalledSuccessfully(true);
       setDeferredPrompt(null);
-      setTimeout(() => setShowModal(false), 3000);
-    });
+      hideTimeout = setTimeout(() => setShowModal(false), 3000);
+    };
+    window.addEventListener('appinstalled', handleAppInstalled);
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+      if (hideTimeout) clearTimeout(hideTimeout);
     };
   }, []);
 

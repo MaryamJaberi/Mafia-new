@@ -19,11 +19,20 @@ export const AccusationComparison: React.FC<AccusationComparisonProps> = ({
   accusations,
   language
 }) => {
-  const t = translations[language];
+  const t = translations[language] || translations.fa;
   const isEn = language === 'en';
   const [selectedIds, setSelectedIds] = useState<string[]>(
     players.slice(0, Math.min(3, players.length)).map(p => p.id)
   );
+
+  React.useEffect(() => {
+    const validIds = new Set(players.map(p => p.id));
+    setSelectedIds(prev => {
+      const kept = prev.filter(id => validIds.has(id));
+      if (kept.length > 0) return kept;
+      return players.slice(0, Math.min(3, players.length)).map(p => p.id);
+    });
+  }, [players]);
 
   const togglePlayerSelection = (id: string) => {
     setSelectedIds(prev => {

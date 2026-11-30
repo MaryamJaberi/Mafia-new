@@ -630,10 +630,25 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                           {group.count}
                         </span>
 
-                        {/* Increment Button */}
+                        {/* Increment Button (preserves customName & customAffiliation for CUSTOM roles) */}
                         <button
-                          onClick={() => handleAddRole(group.roleId)}
-                          className="w-7 h-7 rounded-lg bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-black flex items-center justify-center transition-all cursor-pointer font-bold"
+                          onClick={() => {
+                            if (group.customName) {
+                              soundEngine.playTick();
+                              setDeck(prev => [
+                                ...prev,
+                                {
+                                  id: `card_custom_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                                  roleId: 'CUSTOM',
+                                  customName: group.customName,
+                                  customAffiliation: group.customAffiliation || 'CITIZEN'
+                                }
+                              ]);
+                            } else {
+                              handleAddRole(group.roleId);
+                            }
+                          }}
+                          className="w-8 h-8 rounded-lg bg-[#e5a93c]/20 hover:bg-[#e5a93c] text-[#e5a93c] hover:text-[#0b0d12] flex items-center justify-center transition-all cursor-pointer font-bold"
                           title={t.increaseOneCard || "+1"}
                         >
                           <Plus className="w-3.5 h-3.5" />
@@ -642,7 +657,7 @@ export const DeckBuilderModal: React.FC<DeckBuilderModalProps> = ({
                         {/* Remove All Instances (X) */}
                         <button
                           onClick={() => handleRemoveAllInstances(groupKey)}
-                          className="w-7 h-7 rounded-lg bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white flex items-center justify-center transition-all cursor-pointer mr-1"
+                          className="w-8 h-8 rounded-lg bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white flex items-center justify-center transition-all cursor-pointer ms-1"
                           title={t.removeRoleFromDeck || "Remove"}
                         >
                           <X className="w-3.5 h-3.5" />

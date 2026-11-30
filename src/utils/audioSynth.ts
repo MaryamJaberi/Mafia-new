@@ -28,7 +28,8 @@ class AudioSynthesizer {
       }
       const savedVol = localStorage.getItem('mafia_night_volume');
       if (savedVol !== null) {
-        this.nightVolume = parseFloat(savedVol) || 0.25;
+        const parsed = parseFloat(savedVol);
+        this.nightVolume = Number.isNaN(parsed) ? 0.25 : Math.max(0, Math.min(1, parsed));
       }
     } catch {
       // Ignore in strict environments
@@ -43,7 +44,7 @@ class AudioSynthesizer {
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
-      this.ctx.resume();
+      this.ctx.resume().catch(() => {});
     }
   }
 
@@ -55,6 +56,7 @@ class AudioSynthesizer {
 
     if (muted) {
       this.stopNightAmbiance();
+      this.stopBackgroundTrack();
     }
   }
 
@@ -228,7 +230,8 @@ class AudioSynthesizer {
       const now = this.ctx.currentTime;
 
       if (gainNode) {
-        gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+        const safeGain = Math.max(0.0001, gainNode.gain.value);
+        gainNode.gain.setValueAtTime(safeGain, now);
         gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 0.8);
       }
 
@@ -750,16 +753,18 @@ class AudioSynthesizer {
       clearInterval(this.trackTimer);
       this.trackTimer = null;
     }
-    if (this.trackNodes && this.ctx) {
+    const nodes = this.trackNodes;
+    this.trackNodes = null;
+    if (nodes && this.ctx) {
       try {
         const now = this.ctx.currentTime;
-        this.trackNodes.masterGain.gain.setValueAtTime(this.trackNodes.masterGain.gain.value, now);
-        this.trackNodes.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
+        const safeGain = Math.max(0.0001, nodes.masterGain.gain.value);
+        nodes.masterGain.gain.setValueAtTime(safeGain, now);
+        nodes.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.6);
         setTimeout(() => {
           try {
-            this.trackNodes?.oscillators.forEach(o => o.stop());
+            nodes.oscillators.forEach(o => o.stop());
           } catch {}
-          this.trackNodes = null;
         }, 650);
       } catch {}
     }

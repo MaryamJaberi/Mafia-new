@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   X, Search, Sparkles, BookOpen, Layers, Shield, HelpCircle, 
   CheckCircle2, Info, ChevronRight, Award, Flame, Zap, ArrowUpRight
@@ -57,7 +57,13 @@ export const InteractiveMatrixModal: React.FC<InteractiveMatrixModalProps> = ({
 
   const [refreshKey, setRefreshKey] = useState(0);
   const allScenarios = useMemo(() => getLocalizedMatrixScenarios(language), [language, refreshKey]);
-  const currentScenario = allScenarios.find(s => s.id === currentTab) || allScenarios[0];
+  const currentScenario = allScenarios.find(s => s.id === currentTab) || null;
+
+  useEffect(() => {
+    if (isOpen && initialScenarioId) {
+      setCurrentTab(initialScenarioId);
+    }
+  }, [isOpen, initialScenarioId]);
   const generalRoles = useMemo(() => getLocalizedGeneralRoles(language), [language]);
   const lastMoveCards = useMemo(() => getLocalizedLastMoveCards(language), [language]);
   const generalRules = useMemo(() => getLocalizedGeneralRules(language), [language]);
@@ -138,7 +144,7 @@ export const InteractiveMatrixModal: React.FC<InteractiveMatrixModalProps> = ({
       handleOtherScenarioClick(item.otherRef);
     } else {
       setCurrentTab(item.scenario);
-      const scen = MATRIX_SCENARIOS.find(s => s.id === item.scenario);
+      const scen = allScenarios.find(s => s.id === item.scenario);
       if (scen && item.a && item.b) {
         handleCellClick(scen, item.a, item.b);
       }

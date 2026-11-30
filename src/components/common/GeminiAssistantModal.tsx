@@ -117,11 +117,19 @@ export const GeminiAssistantModal: React.FC<GeminiAssistantModalProps> = ({
     setLoading(true);
 
     try {
+      if (import.meta.env.VITE_STATIC_HOSTING === 'true') {
+        setSearchHistory(prev => [
+          { query, answer: 'جستجوی آنلاین هوش مصنوعی نیازمند اجرای سرور محلی (Express + کلید Gemini API) است.', sources: [] },
+          ...prev
+        ]);
+        return;
+      }
       const res = await fetch('/api/ai/search-grounding', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query })
       });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
 
       setSearchHistory(prev => [
@@ -134,23 +142,35 @@ export const GeminiAssistantModal: React.FC<GeminiAssistantModalProps> = ({
       ]);
     } catch (err) {
       console.error('Search grounding error:', err);
+      setSearchHistory(prev => [
+        { query, answer: 'اتصال به سرویس هوش مصنوعی برقرار نشد.', sources: [] },
+        ...prev
+      ]);
     } finally {
       setLoading(false);
     }
   };
 
   const handleRunMapsGrounding = async () => {
-    if (!inputQuery.trim() && !mapsResults.length && loading) return;
+    if (loading) return;
     const query = inputQuery.trim() || 'کافه بازی و باشگاه مافیا نزدیک';
     setInputQuery('');
     setLoading(true);
 
     try {
+      if (import.meta.env.VITE_STATIC_HOSTING === 'true') {
+        setMapsResults(prev => [
+          { query, answer: 'جستجوی نقشه هوش مصنوعی نیازمند اجرای سرور محلی (Express + کلید Gemini API) است.', places: [] },
+          ...prev
+        ]);
+        return;
+      }
       const res = await fetch('/api/ai/maps-grounding', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query })
       });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
 
       setMapsResults(prev => [
@@ -163,6 +183,10 @@ export const GeminiAssistantModal: React.FC<GeminiAssistantModalProps> = ({
       ]);
     } catch (err) {
       console.error('Maps grounding error:', err);
+      setMapsResults(prev => [
+        { query, answer: 'اتصال به سرویس نقشه برقرار نشد.', places: [] },
+        ...prev
+      ]);
     } finally {
       setLoading(false);
     }

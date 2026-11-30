@@ -38,7 +38,7 @@ export const AutomatedQASuiteModal: React.FC<AutomatedQASuiteModalProps> = ({
   const [filterMode, setFilterMode] = useState<'ALL' | 'FAILED' | 'PASSED'>('ALL');
 
   const isFa = language === 'fa';
-  const t = translations[language];
+  const t = translations[language] || translations.fa;
 
   const handleStartFullQA = async () => {
     setIsRunning(true);
