@@ -32,3 +32,15 @@
 ## امنیت
 
 [SECURITY.md](SECURITY.md) را ببینید.
+
+---
+
+## دربارهٔ این پروژه (فارسی)
+
+<div dir="rtl" align="right">
+
+میز خدا (Mafia Host OS) — اپ گرداندن بازی مافیا با معماری کاملاً داده‌محور.
+
+هدف، وضعیت امروز، تصمیم‌های قطعی، قدم بعدی و کارهای منتظر: [`docs/project-brief.fa.md`](docs/project-brief.fa.md)
+
+</div>
