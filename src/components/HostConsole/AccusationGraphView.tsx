@@ -121,9 +121,9 @@ export const AccusationGraphView: React.FC<AccusationGraphViewProps> = ({
               <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-bold">
                 <button
                   type="button"
-                  onClick={() => setDayFilter('ALL')}
+                  onClick={() => setDayFilter(0)}
                   className={`px-2.5 py-1 rounded-lg cursor-pointer transition-all ${
-                    dayFilter === 'ALL' ? 'bg-[var(--accent-brass)] text-[#140d05] font-black' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    dayFilter === 0 ? 'bg-[var(--accent-brass)] text-[#140d05] font-black' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {t.allDays || 'همه روزها'}

@@ -575,7 +575,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </button>
 
             {/* Tile 4: AI Scenario Builder (Admin-only — prevents premature login wall for ordinary users) */}
-            {isSuperAdminUser && (
+            {isSuperAdmin(authUser) && (
               <button
                 onClick={() => {
                   soundEngine.playTick();
