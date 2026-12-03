@@ -176,6 +176,7 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
   const [isVotingModalOpen, setIsVotingModalOpen] = useState(false);
   const [showShuffleConfirmModal, setShowShuffleConfirmModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [confirmKickId, setConfirmKickId] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const [layoutMode, setLayoutMode] = useState<'STADIUM' | 'GRID'>(() =>
     typeof window !== 'undefined' && window.innerWidth < 640 ? 'GRID' : 'STADIUM'
@@ -475,9 +476,9 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
             {player.seatNumber || '•'}
           </div>
 
-          {/* Role Seen Green Indicator per Requirement 5 */}
+          {/* Role Seen Green Indicator (positioned bottom-end so it never overlaps DEF badge) */}
           {player.roleRevealedAndConfirmed && !isDead && (
-            <div className="absolute -top-1 -left-1 w-4 h-4 rounded-full bg-emerald-500 border border-black flex items-center justify-center text-[9px] text-black font-extrabold shadow-sm" title={t.roleSeenByPlayer || (isEn ? "Role confirmed by player" : "نقش توسط بازیکن مشاهده شد")}>
+            <div className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500 border border-black flex items-center justify-center text-[9px] text-black font-extrabold shadow-sm" title={t.roleSeenByPlayer || (isEn ? "Role confirmed by player" : "نقش توسط بازیکن مشاهده شد")}>
               ✓
             </div>
           )}
@@ -1393,17 +1394,32 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
                 <span>🤖 {t.convertToBot || (isEn ? "Convert to Bot" : "تبدیل به بات")}</span>
               </button>
 
-              {/* Kick Player */}
+              {/* Kick Player (2-step confirmation to prevent accidental kicks) */}
               <button
                 onClick={() => {
-                  onKickPlayer(selectedPlayer.id);
-                  setSelectedPlayer(null);
-                  soundEngine.playTick();
+                  if (confirmKickId === selectedPlayer.id) {
+                    onKickPlayer(selectedPlayer.id);
+                    setConfirmKickId(null);
+                    setSelectedPlayer(null);
+                    soundEngine.playTick();
+                  } else {
+                    soundEngine.playTick();
+                    setConfirmKickId(selectedPlayer.id);
+                    setTimeout(() => setConfirmKickId(null), 3500);
+                  }
                 }}
-                className="py-2.5 px-4 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
+                className={`py-2.5 px-4 rounded-2xl border font-bold text-xs flex items-center justify-center gap-2 cursor-pointer transition-all ${
+                  confirmKickId === selectedPlayer.id
+                    ? 'bg-rose-600 text-white border-rose-400'
+                    : 'bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border-rose-500/20'
+                }`}
               >
                 <Trash2 className="w-4 h-4" />
-                <span>{t.kickFromGame || (isEn ? "Kick from Game" : "اخراج از بازی")}</span>
+                <span>
+                  {confirmKickId === selectedPlayer.id
+                    ? (t.confirmActionPrompt || 'برای اخراج دوباره لمس کنید')
+                    : (t.kickFromGame || (isEn ? "Kick from Game" : "اخراج از بازی"))}
+                </span>
               </button>
 
             </div>

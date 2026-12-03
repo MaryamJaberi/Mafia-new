@@ -112,7 +112,38 @@ export const AccusationGraphView: React.FC<AccusationGraphViewProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Interactive Day Scrubber Pill Bar (Creative DataViz Pillar 3) */}
+          {(() => {
+            const uniqueDays = Array.from(new Set(accusations.map(a => a.dayNumber))).sort((a, b) => a - b);
+            if (uniqueDays.length === 0) return null;
+            return (
+              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => setDayFilter('ALL')}
+                  className={`px-2.5 py-1 rounded-lg cursor-pointer transition-all ${
+                    dayFilter === 'ALL' ? 'bg-[var(--accent-brass)] text-[#140d05] font-black' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {t.allDays || 'همه روزها'}
+                </button>
+                {uniqueDays.map(d => (
+                  <button
+                    key={d}
+                    type="button"
+                    onClick={() => setDayFilter(d)}
+                    className={`px-2.5 py-1 rounded-lg cursor-pointer transition-all font-tabular ${
+                      dayFilter === d ? 'bg-[var(--accent-brass)] text-[#140d05] font-black' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {t.dayLabel || 'روز'} {d}
+                  </button>
+                ))}
+              </div>
+            );
+          })()}
+
           {connectStartId ? (
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-bold animate-pulse">
               <span>روی بازیکن دوم کلیک کنید تا اتهام ثبت شود</span>

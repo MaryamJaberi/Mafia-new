@@ -98,9 +98,8 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
   const [isLobbySettingsOpen, setIsLobbySettingsOpen] = useState(false);
   const [quickPlayerName, setQuickPlayerName] = useState('');
   const [copiedInvite, setCopiedInvite] = useState(false);
-  const [showGuidance, setShowGuidance] = useState<boolean>(() => {
-    return getLocalSettings().showGodGuidance ?? true;
-  });
+  // Progressive disclosure: GodCopilotBanner is always visible; full GodPhaseGuidanceWidget opens on demand
+  const [showGuidance, setShowGuidance] = useState<boolean>(false);
 
   const handleCopyRoomLink = () => {
     const url = `${window.location.origin}/?room=${room.roomId}`;

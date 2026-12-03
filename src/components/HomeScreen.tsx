@@ -432,13 +432,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   ? 'Scan table QR code, see secret role with anti-peek stealth mask, request challenge time, and vote live.'
                   : 'اسکن سریع بارکد اتاق، دیدن کارت نقش با قفل ضددید، درخواست وقت چالش و رأی‌گیری زنده.'}
               </p>
-              {/* Cute mini feature tags */}
-              <div className="flex items-center gap-2 text-[10px] text-emerald-300/80 pt-1 font-semibold">
-                <span>🕶️ کارت محرمانه</span>
+              {/* Localized mini feature tags */}
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-emerald-300/85 pt-1 font-semibold">
+                <span>🕶️ {isEn ? 'Stealth Card' : 'کارت محرمانه'}</span>
                 <span>·</span>
-                <span>⚡ درخواست چالش</span>
+                <span>⚡ {isEn ? 'Challenge' : 'درخواست چالش'}</span>
                 <span>·</span>
-                <span>🗳️ رأی‌گیری آنلاین</span>
+                <span>🗳️ {isEn ? 'Live Voting' : 'رأی‌گیری آنلاین'}</span>
               </div>
             </div>
 
@@ -574,27 +574,29 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
             </button>
 
-            {/* Tile 4: AI Scenario Builder */}
-            <button
-              onClick={() => {
-                soundEngine.playTick();
-                if (onOpenAiScenarioBuilder) onOpenAiScenarioBuilder();
-              }}
-              className="p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] hover:border-purple-500/40 text-right transition-all flex flex-col justify-between gap-2.5 group cursor-pointer active:scale-95"
-              dir={isRtl ? 'rtl' : 'ltr'}
-            >
-              <div className="w-9 h-9 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center group-hover:scale-110 transition-transform text-lg shrink-0">
-                🤖
-              </div>
-              <div>
-                <div className="text-xs font-black text-white group-hover:text-purple-300 truncate">
-                  {isEn ? 'AI Builder' : 'طراح هوشمند AI'}
+            {/* Tile 4: AI Scenario Builder (Admin-only — prevents premature login wall for ordinary users) */}
+            {isSuperAdminUser && (
+              <button
+                onClick={() => {
+                  soundEngine.playTick();
+                  if (onOpenAiScenarioBuilder) onOpenAiScenarioBuilder();
+                }}
+                className="p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] hover:border-purple-500/40 text-start transition-all flex flex-col justify-between gap-2.5 group cursor-pointer active:scale-95"
+                dir={isRtl ? 'rtl' : 'ltr'}
+              >
+                <div className="w-9 h-9 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center group-hover:scale-110 transition-transform text-lg shrink-0">
+                  🤖
                 </div>
-                <div className="text-[10px] text-slate-400 truncate mt-0.5">
-                  {isEn ? 'Scenario Balance' : 'تحلیل بالانس نقش‌ها'}
+                <div>
+                  <div className="text-xs font-black text-white group-hover:text-purple-300 truncate">
+                    {isEn ? 'AI Builder' : 'طراح هوشمند AI'}
+                  </div>
+                  <div className="text-[10px] text-slate-400 truncate mt-0.5">
+                    {isEn ? 'Scenario Balance' : 'تحلیل بالانس نقش‌ها'}
+                  </div>
                 </div>
-              </div>
-            </button>
+              </button>
+            )}
 
             {/* Tile 5: Dual Simulator */}
             <button

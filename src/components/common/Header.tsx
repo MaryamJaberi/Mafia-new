@@ -231,11 +231,10 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 id="btn-header-cloud"
                 onClick={onOpenAuthProfile}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 border border-white/10 text-xs font-bold transition-all cursor-pointer"
+                className="hidden xl:flex items-center gap-1 px-2 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 border border-white/10 text-xs font-bold transition-all cursor-pointer"
                 title={t.cloudSyncTitle || 'Cloud'}
               >
                 <Cloud className="w-3.5 h-3.5 text-amber-400" />
-                <span className="hidden md:inline">{t.cloudShort || 'Cloud'}</span>
               </button>
             )}
 
@@ -246,15 +245,17 @@ export const Header: React.FC<HeaderProps> = ({
                 soundEngine.playTick();
                 setIsToolsHubOpen(true);
               }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-bold text-xs transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-bold text-xs transition-all cursor-pointer shrink-0"
               title={t.toolsHubSubtitle || t.toolsAndScenarios}
             >
               <LayoutGrid className="w-3.5 h-3.5 text-amber-400" />
-              <span>{t.toolsAndScenarios || 'Tools'}</span>
+              <span className="hidden sm:inline">{t.toolsAndScenarios || 'Tools'}</span>
             </button>
 
-            {/* Night audio widget */}
-            <NightAudioWidget isNightPhase={isNightPhase} language={language} />
+            {/* Night audio widget (compact on < 2xl to prevent header overflow) */}
+            <div className="hidden lg:block">
+              <NightAudioWidget isNightPhase={isNightPhase} language={language} />
+            </div>
 
             {/* Single Icon Language Switcher (یک آیکون برای تغییر زبان) */}
             <div className="relative" ref={langMenuRef}>
@@ -317,20 +318,20 @@ export const Header: React.FC<HeaderProps> = ({
                 type="button"
                 onClick={onForceSync}
                 disabled={isSyncing}
-                className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 border border-white/10 text-xs transition-all cursor-pointer"
+                className="hidden 2xl:flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 border border-white/10 text-xs transition-all cursor-pointer"
                 title={language === 'en' ? 'Click to force synchronize room state' : 'کلیک برای همگام‌سازی فوری وضعیت اتاق'}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-400' : 'bg-rose-400'} ${isSyncing ? 'animate-ping' : ''}`} />
-                <span className="font-mono text-[10px] text-slate-400">
+                <bdi dir="ltr" className="font-mono font-tabular text-[10px] text-slate-400">
                   {latencyMs !== null ? `${latencyMs}ms` : (isOnline ? 'Live' : 'Offline')}
-                </span>
+                </bdi>
                 <RefreshCw className={`w-3 h-3 text-slate-400 ${isSyncing ? 'animate-spin text-amber-400' : ''}`} />
               </button>
             )}
 
             {/* Super Admin Status Badge */}
             {isSuperAdminUser && (
-              <span className="hidden lg:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/10 text-amber-300 border border-amber-500/30 text-[10px] font-mono font-bold">
+              <span className="hidden 2xl:inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/10 text-amber-300 border border-amber-500/30 text-[10px] font-mono font-bold">
                 <span>🕵️‍♂️ JABERI</span>
               </span>
             )}
@@ -349,7 +350,7 @@ export const Header: React.FC<HeaderProps> = ({
                     setTimeout(() => setConfirmNewGame(false), 3500);
                   }
                 }}
-                className={`p-2 sm:px-2.5 sm:py-1.5 min-h-[36px] rounded-lg border text-xs transition-all flex items-center gap-1 cursor-pointer ${
+                className={`p-2 min-h-[36px] rounded-lg border text-xs transition-all flex items-center gap-1 cursor-pointer shrink-0 ${
                   confirmNewGame
                     ? 'bg-[#e5a93c] text-[#0b0d12] border-[#e5a93c] font-black'
                     : 'bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 hover:text-white border-white/10'
@@ -357,9 +358,9 @@ export const Header: React.FC<HeaderProps> = ({
                 title={t.createGame}
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span className="hidden md:inline text-xs font-bold">
-                  {confirmNewGame ? (t.confirmActionPrompt || 'تأیید؟') : t.createGame}
-                </span>
+                {confirmNewGame && (
+                  <span className="text-xs font-bold">{t.confirmActionPrompt || 'تأیید؟'}</span>
+                )}
               </button>
             )}
 
@@ -371,15 +372,16 @@ export const Header: React.FC<HeaderProps> = ({
                   soundEngine.playTick();
                   setShowDeleteConfirm(true);
                 }}
-                className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 hover:text-white border border-rose-500/30 text-xs transition-all flex items-center gap-1 cursor-pointer"
+                className="p-2 min-h-[36px] rounded-lg bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 hover:text-white border border-rose-500/30 text-xs transition-all flex items-center gap-1 cursor-pointer shrink-0"
                 title={language === 'en' ? 'Terminate & Delete Running Game' : 'ابطال و حذف مسابقه در حال اجرا'}
               >
                 <Trash2 className="w-3.5 h-3.5 text-rose-400" />
-                <span className="hidden md:inline text-xs font-bold">{language === 'en' ? 'Delete' : 'حذف بازی'}</span>
               </button>
             )}
 
-            <PwaInstallBanner language={language} />
+            <div className="hidden 2xl:block">
+              <PwaInstallBanner language={language} />
+            </div>
           </div>
 
         </div>
