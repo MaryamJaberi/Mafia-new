@@ -129,6 +129,12 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
 
   const handleAdvancePhase = () => {
     switch (room.phase) {
+      case 'INTRO_DAY':
+        onSetPhase('INTRO_NIGHT', 1);
+        break;
+      case 'INTRO_NIGHT':
+        onSetPhase('DAY_DISCUSSION', 1);
+        break;
       case 'NIGHT':
         onSetPhase('DAY_DISCUSSION', room.dayNumber);
         break;

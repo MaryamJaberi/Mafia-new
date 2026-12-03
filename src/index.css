@@ -344,16 +344,22 @@ html[data-theme="parlour"] .bg-\[\#1b2130\] {
 }
 
 /* Archival Dossier (Light High-Contrast Theme) Intelligent Surface & Ink Remap */
+html[data-theme="dossier"] header,
 html[data-theme="dossier"] .bg-\[\#07080d\],
 html[data-theme="dossier"] .bg-\[\#090b11\],
+html[data-theme="dossier"] .bg-\[\#090b11\]\/90,
 html[data-theme="dossier"] .bg-\[\#0a0a0c\],
 html[data-theme="dossier"] .bg-\[\#0b0d12\],
 html[data-theme="dossier"] .bg-\[\#0c0c10\],
 html[data-theme="dossier"] .bg-\[\#0e121b\],
 html[data-theme="dossier"] .bg-neutral-950 {
   background-color: var(--bg-canvas) !important;
+  background-image: none !important;
 }
 
+html[data-theme="dossier"] .bg-gradient-to-br.from-\[\#161a29\],
+html[data-theme="dossier"] .bg-gradient-to-br.from-\[\#0e1b18\],
+html[data-theme="dossier"] .bg-gradient-to-br.from-\[\#101a16\],
 html[data-theme="dossier"] .bg-\[\#0f0f12\],
 html[data-theme="dossier"] .bg-\[\#0f0f15\],
 html[data-theme="dossier"] .bg-\[\#101016\],
@@ -362,8 +368,13 @@ html[data-theme="dossier"] .bg-\[\#111118\],
 html[data-theme="dossier"] .bg-\[\#131722\],
 html[data-theme="dossier"] .bg-neutral-900 {
   background-color: var(--bg-surface) !important;
+  background-image: none !important;
 }
 
+html[data-theme="dossier"] .bg-white\/\[0\.03\],
+html[data-theme="dossier"] .bg-white\/\[0\.04\],
+html[data-theme="dossier"] .bg-white\/5,
+html[data-theme="dossier"] .bg-black\/40,
 html[data-theme="dossier"] .bg-\[\#161620\],
 html[data-theme="dossier"] .bg-\[\#161622\],
 html[data-theme="dossier"] .bg-\[\#171722\],
