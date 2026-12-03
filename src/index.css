@@ -1,44 +1,137 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   MAFIA HOST OS — BESPOKE 3-THEME ENGINE & ART DECO VELVET UI KIT
+   Themes:
+     1. velvet  (Default) — کلوپ مخمل و طلا (Obsidian Velvet + Brushed Brass + Oxblood)
+     2. parlour           — میز سبز و ماهون (Vintage Baize Emerald + Champagne Gold)
+     3. dossier           — پروندهٔ عاج (High-Contrast Archival Ivory + Wax-Seal Crimson)
+   ========================================================================== */
+
 @layer base {
-  :root {
-    /* Noir Velvet & Brass UI Kit — 3-Tier Warm Obsidian Surface Ramp */
-    --bg-canvas: #0b0d12;
-    --bg-main: #0b0d12;
-    --bg-surface: #131722;
-    --bg-elevated: #1b2130;
-    --border-subtle: rgba(255, 255, 255, 0.08);
-    --border-strong: rgba(255, 255, 255, 0.14);
+  :root,
+  html[data-theme="velvet"] {
+    color-scheme: dark;
+    --bg-canvas: #090608;
+    --bg-main: #090608;
+    --bg-surface: #140f13;
+    --bg-elevated: #1e161d;
+    --bg-table-felt: radial-gradient(ellipse at 50% 42%, #1d151b 0%, #110b0f 70%, #090608 100%);
+    --border-subtle: rgba(229, 180, 84, 0.14);
+    --border-strong: rgba(229, 180, 84, 0.28);
 
-    /* Legible High-Contrast Ink Tokens (WCAG AA >= 4.5:1) */
-    --text-primary: #f4f6fa;
-    --text-secondary: #9aa5b8;
-    --text-muted: #7c879b;
+    --text-primary: #faf5ee;
+    --text-secondary: #b7a8a1;
+    --text-muted: #8a7a74;
 
-    /* Disciplined 3+1 Semantic Palette */
-    --accent-brass: #e5a93c;
-    --accent-brass-soft: rgba(229, 169, 60, 0.14);
-    --accent-amber: #e5a93c;
-    --accent-crimson: #e11d48;
-    --accent-crimson-soft: rgba(225, 29, 72, 0.14);
+    --accent-brass: #e5b454;
+    --accent-brass-bright: #f6cf7a;
+    --accent-brass-deep: #b68023;
+    --accent-brass-soft: rgba(229, 180, 84, 0.14);
+    --accent-amber: #e5b454;
+
+    --accent-crimson: #d62246;
+    --accent-crimson-soft: rgba(214, 34, 70, 0.16);
     --accent-rose: #f43f5e;
-    --accent-turquoise: #14b8a6;
-    --accent-turquoise-soft: rgba(20, 184, 166, 0.14);
-    --accent-emerald: #14b8a6;
-    --accent-night: #6366f1;
-    --accent-night-soft: rgba(99, 102, 241, 0.14);
-    --accent-cyan: #14b8a6;
-    --accent-purple: #6366f1;
+
+    --accent-turquoise: #16a388;
+    --accent-turquoise-soft: rgba(22, 163, 136, 0.16);
+    --accent-emerald: #16a388;
+
+    --accent-night: #7c6bf0;
+    --accent-night-soft: rgba(124, 107, 240, 0.16);
+
+    --hero-glow-1: rgba(229, 180, 84, 0.13);
+    --hero-glow-2: rgba(214, 34, 70, 0.12);
+    --grid-line: rgba(229, 180, 84, 0.045);
+    --card-highlight: rgba(255, 238, 200, 0.08);
+    --shadow-card: 0 20px 50px -22px rgba(0, 0, 0, 0.85);
+  }
+
+  html[data-theme="parlour"] {
+    color-scheme: dark;
+    --bg-canvas: #050f0c;
+    --bg-main: #050f0c;
+    --bg-surface: #0b1c17;
+    --bg-elevated: #122922;
+    --bg-table-felt: radial-gradient(ellipse at 50% 42%, #134032 0%, #0a251d 68%, #05130f 100%);
+    --border-subtle: rgba(233, 196, 106, 0.16);
+    --border-strong: rgba(233, 196, 106, 0.34);
+
+    --text-primary: #f3f7f4;
+    --text-secondary: #9bb5aa;
+    --text-muted: #6e8c80;
+
+    --accent-brass: #e9c46a;
+    --accent-brass-bright: #fae098;
+    --accent-brass-deep: #be9030;
+    --accent-brass-soft: rgba(233, 196, 106, 0.15);
+    --accent-amber: #e9c46a;
+
+    --accent-crimson: #e0314b;
+    --accent-crimson-soft: rgba(224, 49, 75, 0.16);
+    --accent-rose: #fb7185;
+
+    --accent-turquoise: #2dd4bf;
+    --accent-turquoise-soft: rgba(45, 212, 191, 0.16);
+    --accent-emerald: #2dd4bf;
+
+    --accent-night: #818cf8;
+    --accent-night-soft: rgba(129, 140, 248, 0.16);
+
+    --hero-glow-1: rgba(22, 163, 136, 0.16);
+    --hero-glow-2: rgba(233, 196, 106, 0.11);
+    --grid-line: rgba(233, 196, 106, 0.05);
+    --card-highlight: rgba(233, 196, 106, 0.1);
+    --shadow-card: 0 22px 52px -20px rgba(0, 0, 0, 0.88);
+  }
+
+  html[data-theme="dossier"] {
+    color-scheme: light;
+    --bg-canvas: #f4eee2;
+    --bg-main: #f4eee2;
+    --bg-surface: #fffdf8;
+    --bg-elevated: #efe6d5;
+    --bg-table-felt: radial-gradient(ellipse at 50% 42%, #e9dec9 0%, #ded0b7 72%, #d2c1a4 100%);
+    --border-subtle: rgba(42, 31, 24, 0.12);
+    --border-strong: rgba(154, 103, 21, 0.34);
+
+    --text-primary: #1c1714;
+    --text-secondary: #594c44;
+    --text-muted: #786a61;
+
+    --accent-brass: #b7791f;
+    --accent-brass-bright: #d69e2e;
+    --accent-brass-deep: #8c5a12;
+    --accent-brass-soft: rgba(183, 121, 31, 0.13);
+    --accent-amber: #b7791f;
+
+    --accent-crimson: #be123c;
+    --accent-crimson-soft: rgba(190, 18, 60, 0.12);
+    --accent-rose: #be123c;
+
+    --accent-turquoise: #0f766e;
+    --accent-turquoise-soft: rgba(15, 118, 110, 0.12);
+    --accent-emerald: #0f766e;
+
+    --accent-night: #4f46e5;
+    --accent-night-soft: rgba(79, 70, 229, 0.12);
+
+    --hero-glow-1: rgba(183, 121, 31, 0.12);
+    --hero-glow-2: rgba(190, 18, 60, 0.08);
+    --grid-line: rgba(42, 31, 24, 0.045);
+    --card-highlight: rgba(255, 255, 255, 0.85);
+    --shadow-card: 0 18px 40px -22px rgba(45, 32, 20, 0.25);
   }
 
   html {
     background-color: var(--bg-canvas);
     color: var(--text-primary);
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 
   body {
     font-family: 'Vazirmatn', 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-    color-scheme: dark;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     margin: 0;
@@ -49,10 +142,13 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    /* Subtle Noir Velvet top brass-crimson vignette instead of competing multi-neon blobs */
+    /* Signature Art Deco atmospheric spotlight + subtle geometric lattice */
     background-image:
-      radial-gradient(ellipse 80% 45% at 50% -15%, rgba(229, 169, 60, 0.08), transparent 68%),
-      radial-gradient(ellipse 55% 35% at 85% 110%, rgba(225, 29, 72, 0.06), transparent 70%);
+      radial-gradient(ellipse 85% 48% at 50% -12%, var(--hero-glow-1), transparent 68%),
+      radial-gradient(ellipse 60% 42% at 88% 108%, var(--hero-glow-2), transparent 68%),
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
     background-attachment: fixed;
   }
 
@@ -64,7 +160,7 @@
   }
 
   button, a {
-    transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+    transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.18s ease, border-color 0.18s ease, opacity 0.15s ease, box-shadow 0.18s ease, color 0.15s ease;
   }
 
   button:active, a:active {
@@ -73,32 +169,84 @@
 }
 
 /* ==========================================================================
-   Noir Velvet & Brass — Reusable UI Kit Primitives
+   SIGNATURE UI KIT PRIMITIVES — ART DECO VELVET & PARLOUR
    ========================================================================== */
 
-.ui-card {
+.ui-card,
+.mafia-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 1.25rem;
+  border-radius: 1.35rem;
+  box-shadow: var(--shadow-card), inset 0 1px 0 0 var(--card-highlight);
+  position: relative;
 }
 
-.ui-card-elevated {
+.ui-card-elevated,
+.mafia-card-elevated {
   background-color: var(--bg-elevated);
   border: 1px solid var(--border-strong);
-  border-radius: 1.25rem;
-  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.65);
+  border-radius: 1.35rem;
+  box-shadow: var(--shadow-card), inset 0 1px 0 0 var(--card-highlight);
 }
 
-.ui-btn-primary {
-  background: linear-gradient(135deg, #e5a93c 0%, #c88a22 100%);
-  color: #0b0d12;
-  font-weight: 800;
-  border-radius: 0.875rem;
-  min-height: 44px;
-  box-shadow: 0 8px 24px -8px rgba(229, 169, 60, 0.45);
+/* Art Deco Brass Corner Frame for Hero & Secret Tarot Role Card */
+.mafia-deco-frame {
+  position: relative;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-card), inset 0 1px 0 0 var(--card-highlight);
 }
-.ui-btn-primary:hover {
-  filter: brightness(1.06);
+.mafia-deco-frame::before,
+.mafia-deco-frame::after {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+  border-color: var(--accent-brass);
+  opacity: 0.65;
+}
+.mafia-deco-frame::before {
+  top: 10px;
+  inset-inline-start: 10px;
+  border-top: 2px solid var(--accent-brass);
+  border-inline-start: 2px solid var(--accent-brass);
+  border-start-start-radius: 6px;
+}
+.mafia-deco-frame::after {
+  bottom: 10px;
+  inset-inline-end: 10px;
+  border-bottom: 2px solid var(--accent-brass);
+  border-inline-end: 2px solid var(--accent-brass);
+  border-end-end-radius: 6px;
+}
+
+/* Authentic Casino / Parlour Felt Table for GodTableView */
+.mafia-felt-table {
+  background: var(--bg-table-felt);
+  border: 2px solid var(--border-strong);
+  box-shadow:
+    inset 0 0 60px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 5px rgba(229, 180, 84, 0.08),
+    0 24px 55px -20px rgba(0, 0, 0, 0.78);
+}
+
+/* Brushed Brass Tactile Primary CTA */
+.ui-btn-primary,
+.mafia-brass-btn {
+  background: linear-gradient(135deg, var(--accent-brass-bright) 0%, var(--accent-brass) 52%, var(--accent-brass-deep) 100%);
+  color: #140d05;
+  font-weight: 800;
+  border-radius: 0.95rem;
+  min-height: 44px;
+  border: 1px solid rgba(255, 240, 200, 0.38);
+  box-shadow: 0 10px 26px -10px rgba(229, 180, 84, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.ui-btn-primary:hover,
+.mafia-brass-btn:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
 }
 
 .ui-btn-secondary {
@@ -106,51 +254,161 @@
   color: var(--text-primary);
   border: 1px solid var(--border-strong);
   font-weight: 700;
-  border-radius: 0.875rem;
+  border-radius: 0.95rem;
   min-height: 44px;
 }
 .ui-btn-secondary:hover {
-  border-color: rgba(229, 169, 60, 0.4);
-  background-color: #22293b;
+  border-color: var(--accent-brass);
 }
 
 .ui-btn-danger {
   background-color: var(--accent-crimson-soft);
   color: #fda4af;
-  border: 1px solid rgba(225, 29, 72, 0.35);
+  border: 1px solid rgba(214, 34, 70, 0.42);
   font-weight: 700;
-  border-radius: 0.875rem;
+  border-radius: 0.95rem;
   min-height: 44px;
 }
 .ui-btn-danger:hover {
-  background-color: rgba(225, 29, 72, 0.24);
+  background-color: rgba(214, 34, 70, 0.28);
   color: #ffffff;
+}
+
+/* Crimson Wax Seal Badge */
+.mafia-wax-seal {
+  background: radial-gradient(circle at 32% 28%, #f43f5e 0%, #be123c 62%, #881337 100%);
+  color: #fff7ed;
+  border: 1px solid rgba(255, 210, 210, 0.35);
+  box-shadow: 0 6px 18px -4px rgba(190, 18, 60, 0.65), inset 0 1px 2px rgba(255, 255, 255, 0.3);
 }
 
 .ui-pill {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  padding: 0.25rem 0.65rem;
+  padding: 0.28rem 0.72rem;
   border-radius: 9999px;
   font-size: 11px;
   font-weight: 700;
   border: 1px solid var(--border-subtle);
-  background-color: rgba(255, 255, 255, 0.04);
+  background-color: var(--bg-elevated);
   color: var(--text-secondary);
 }
 
 .ui-input {
-  background-color: #0e121b;
+  background-color: var(--bg-canvas);
   border: 1px solid var(--border-strong);
-  border-radius: 0.875rem;
+  border-radius: 0.9rem;
   color: var(--text-primary);
   min-height: 44px;
 }
 .ui-input:focus {
   outline: none;
   border-color: var(--accent-brass);
-  box-shadow: 0 0 0 3px rgba(229, 169, 60, 0.16);
+  box-shadow: 0 0 0 3px var(--accent-brass-soft);
+}
+
+/* ==========================================================================
+   GLOBAL THEME BRIDGE — UNIFIES ALL 40+ EXISTING COMPONENTS SEAMLESSLY
+   ========================================================================== */
+
+html[data-theme="velvet"] .bg-\[\#07080d\],
+html[data-theme="velvet"] .bg-\[\#090b11\],
+html[data-theme="velvet"] .bg-\[\#0a0a0c\],
+html[data-theme="velvet"] .bg-\[\#0b0d12\],
+html[data-theme="parlour"] .bg-\[\#07080d\],
+html[data-theme="parlour"] .bg-\[\#090b11\],
+html[data-theme="parlour"] .bg-\[\#0a0a0c\],
+html[data-theme="parlour"] .bg-\[\#0b0d12\] {
+  background-color: var(--bg-canvas) !important;
+}
+
+html[data-theme="velvet"] .bg-\[\#0f0f12\],
+html[data-theme="velvet"] .bg-\[\#0f0f15\],
+html[data-theme="velvet"] .bg-\[\#111118\],
+html[data-theme="velvet"] .bg-\[\#131722\],
+html[data-theme="parlour"] .bg-\[\#0f0f12\],
+html[data-theme="parlour"] .bg-\[\#0f0f15\],
+html[data-theme="parlour"] .bg-\[\#111118\],
+html[data-theme="parlour"] .bg-\[\#131722\] {
+  background-color: var(--bg-surface) !important;
+}
+
+html[data-theme="velvet"] .bg-\[\#161622\],
+html[data-theme="velvet"] .bg-\[\#171722\],
+html[data-theme="velvet"] .bg-\[\#1b2130\],
+html[data-theme="parlour"] .bg-\[\#161622\],
+html[data-theme="parlour"] .bg-\[\#171722\],
+html[data-theme="parlour"] .bg-\[\#1b2130\] {
+  background-color: var(--bg-elevated) !important;
+}
+
+/* Archival Dossier (Light High-Contrast Theme) Intelligent Surface & Ink Remap */
+html[data-theme="dossier"] .bg-\[\#07080d\],
+html[data-theme="dossier"] .bg-\[\#090b11\],
+html[data-theme="dossier"] .bg-\[\#0a0a0c\],
+html[data-theme="dossier"] .bg-\[\#0b0d12\],
+html[data-theme="dossier"] .bg-\[\#0c0c10\],
+html[data-theme="dossier"] .bg-\[\#0e121b\],
+html[data-theme="dossier"] .bg-neutral-950 {
+  background-color: var(--bg-canvas) !important;
+}
+
+html[data-theme="dossier"] .bg-\[\#0f0f12\],
+html[data-theme="dossier"] .bg-\[\#0f0f15\],
+html[data-theme="dossier"] .bg-\[\#101016\],
+html[data-theme="dossier"] .bg-\[\#111116\],
+html[data-theme="dossier"] .bg-\[\#111118\],
+html[data-theme="dossier"] .bg-\[\#131722\],
+html[data-theme="dossier"] .bg-neutral-900 {
+  background-color: var(--bg-surface) !important;
+}
+
+html[data-theme="dossier"] .bg-\[\#161620\],
+html[data-theme="dossier"] .bg-\[\#161622\],
+html[data-theme="dossier"] .bg-\[\#171722\],
+html[data-theme="dossier"] .bg-\[\#1b2130\],
+html[data-theme="dossier"] .bg-zinc-900,
+html[data-theme="dossier"] .bg-zinc-800 {
+  background-color: var(--bg-elevated) !important;
+}
+
+html[data-theme="dossier"] .text-white,
+html[data-theme="dossier"] .text-slate-100,
+html[data-theme="dossier"] .text-slate-200,
+html[data-theme="dossier"] .text-zinc-100,
+html[data-theme="dossier"] .text-zinc-200,
+html[data-theme="dossier"] .text-\[\#e2e2e7\],
+html[data-theme="dossier"] .text-\[\#f4f6fa\] {
+  color: var(--text-primary) !important;
+}
+
+html[data-theme="dossier"] .text-slate-300,
+html[data-theme="dossier"] .text-slate-400,
+html[data-theme="dossier"] .text-zinc-300,
+html[data-theme="dossier"] .text-zinc-400,
+html[data-theme="dossier"] .text-neutral-400 {
+  color: var(--text-secondary) !important;
+}
+
+html[data-theme="dossier"] .border-white\/10,
+html[data-theme="dossier"] .border-white\/12,
+html[data-theme="dossier"] .border-white\/15,
+html[data-theme="dossier"] .border-white\/\[0\.08\] {
+  border-color: var(--border-subtle) !important;
+}
+
+html[data-theme="dossier"] .text-amber-300,
+html[data-theme="dossier"] .text-amber-400,
+html[data-theme="dossier"] .text-\[\#e5a93c\] {
+  color: #9a620f !important;
+}
+
+/* Keep solid crimson/gold buttons crisp white/ink text even in Dossier mode */
+html[data-theme="dossier"] .bg-rose-600,
+html[data-theme="dossier"] .bg-red-600,
+html[data-theme="dossier"] .mafia-wax-seal {
+  color: #ffffff !important;
 }
 
 /* Tabular figures for rock-solid timers and scores */
@@ -159,7 +417,7 @@
   letter-spacing: -0.02em;
 }
 
-/* Custom Minimalist Dark Scrollbars */
+/* Custom Minimalist Scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -168,11 +426,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--border-strong);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(229, 169, 60, 0.55);
+  background: var(--accent-brass);
 }
 
 /* Directed Flow Animation for Accusation Graph Edges */
@@ -193,10 +451,10 @@
 /* Purposeful subtle glows — reserved for active live timers & speaking state */
 @keyframes pulseBrassGlow {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(229, 169, 60, 0.28);
+    box-shadow: 0 0 0 0 rgba(229, 180, 84, 0.34);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(229, 169, 60, 0);
+    box-shadow: 0 0 0 7px rgba(229, 180, 84, 0);
   }
 }
 
@@ -206,10 +464,10 @@
 
 @keyframes pulseCrimsonGlow {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.35);
+    box-shadow: 0 0 0 0 rgba(214, 34, 70, 0.38);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(225, 29, 72, 0);
+    box-shadow: 0 0 0 7px rgba(214, 34, 70, 0);
   }
 }
 
@@ -218,7 +476,7 @@
 }
 
 .glow-mint {
-  box-shadow: 0 0 18px -6px rgba(20, 184, 166, 0.35);
+  box-shadow: 0 0 18px -6px rgba(22, 163, 136, 0.4);
 }
 
 @media (prefers-reduced-motion: reduce) {

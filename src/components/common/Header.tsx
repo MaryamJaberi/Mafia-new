@@ -9,6 +9,7 @@ import { Language } from '../../types/mafia';
 import { translations, isRtlLanguage } from '../../utils/translations';
 import { soundEngine } from '../../utils/audioSynth';
 import { PwaInstallBanner } from './PwaInstallBanner';
+import { ThemeSwitcher } from './ThemeSwitcher';
 import { NightAudioWidget } from './NightAudioWidget';
 import { ToolsHubModal } from './ToolsHubModal';
 
@@ -155,8 +156,11 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </div>
 
-          {/* 2. Room Code & Mode Switcher Center Hub */}
+          {/* 2. Room Code, Theme Switcher & Mode Switcher Center Hub */}
           <div className="flex items-center gap-2">
+            <div className="hidden sm:block">
+              <ThemeSwitcher language={language} compact />
+            </div>
             {roomId && (
               <button
                 onClick={handleCopyRoom}

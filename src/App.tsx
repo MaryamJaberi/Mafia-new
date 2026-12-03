@@ -47,6 +47,7 @@ import { HomeScreen } from './components/HomeScreen';
 import { GameCreatorScreen } from './components/HostConsole/GameCreatorScreen';
 import { RulesBriefingChecklistModal } from './components/HostConsole/RulesBriefingChecklistModal';
 import { GamePhaseStepper } from './components/common/GamePhaseStepper';
+import { applyUiTheme, getSavedTheme } from './components/common/ThemeSwitcher';
 import { isSuperAdmin, SUPER_ADMIN_EMAIL } from './utils/authPermissions';
 import { auth, onAuthStateChanged, User as FirebaseUser } from './lib/firebase';
 
@@ -57,6 +58,21 @@ export default function App() {
   const [language, setLanguage] = useState<Language>(appSettings.language);
   const [isMuted, setIsMuted] = useState(appSettings.isSoundMuted);
   const [isRulesModalOpen, setIsRulesModalOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setToastMessage(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMessage(null), 3200);
+  }, []);
+
+  useEffect(() => {
+    applyUiTheme(getSavedTheme());
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   // Super Admin state & permission gating
   const [currentUser, setCurrentUser] = useState<FirebaseUser | null>(null);
@@ -439,6 +455,24 @@ export default function App() {
       }
     } catch (err) {
       console.warn('Backend action request failed, applying optimistic local state:', err);
+    }
+
+    // Human-readable live toast feedback for key host milestones
+    const isEnLang = language === 'en';
+    const feedbackMap: Record<string, string> = {
+      DEAL_ROLES: isEnLang ? 'Secret roles dealt to all players!' : 'نقش‌های محرمانه بین همه بازیکنان پخش شد!',
+      DISTRIBUTE_ROLES: isEnLang ? 'Secret roles dealt to all players!' : 'نقش‌های محرمانه بین همه بازیکنان پخش شد!',
+      RESOLVE_NIGHT: isEnLang ? 'Night resolved — Morning has dawned!' : 'نتایج شب اعمال شد — صبح جدید آغاز شد!',
+      CLOSE_VOTING: isEnLang ? 'Voting closed & result recorded.' : 'رأی‌گیری بسته شد و نتیجه ثبت گردید.',
+      SHUFFLE_TABLE: isEnLang ? 'Table seats shuffled.' : 'صندلی‌های میز بُر خوردند.',
+      RECORD_FOUL: isEnLang ? 'Foul recorded for player.' : 'تخلف بازیکن ثبت شد.',
+      UPDATE_HOUSE_RULES: isEnLang ? 'House rules saved.' : 'قوانین توافقی میز ذخیره شد.',
+      ADD_SINGLE_PLAYER: isEnLang ? 'Player seated at the table.' : 'بازیکن جدید روی صندلی نشست.',
+      ELIMINATE_PLAYER: isEnLang ? 'Player eliminated from the city.' : 'خروج بازیکن ثبت شد.',
+      REVIVE_PLAYER: isEnLang ? 'Player returned to the game.' : 'بازیکن به بازی برگشت.',
+    };
+    if (feedbackMap[actionType]) {
+      showToast(feedbackMap[actionType]);
     }
 
     if (!appliedOnServer) {
@@ -930,6 +964,34 @@ export default function App() {
     return { roomId: newRoomId, joinToken: newJoinToken };
   };
 
+  // Zero Cold-Start: 1-Tap Quick-Start Party Room from HomeScreen
+  const handleQuickStartParty = useCallback(async (scenarioId: string) => {
+    const preset = DEFAULT_SCENARIOS.find(s => s.id === scenarioId) || DEFAULT_SCENARIOS[0];
+    const seatCount = preset.recommendedPlayerCount || preset.roles.length || 10;
+    const deckRoles: DeckRoleItem[] = preset.roles.map((r, i) => ({
+      id: `quick_${i}_${r}`,
+      roleId: r
+    }));
+    const defaultPrefix = language === 'en' ? 'Player' : language === 'ar' ? 'لاعب' : language === 'tr' ? 'Oyuncu' : 'بازیکن';
+    const prefilledNames = Array.from({ length: seatCount }, (_, idx) => `${defaultPrefix} ${idx + 1}`);
+    await handleGameCreated({
+      scenarioId: preset.id,
+      totalSeats: seatCount,
+      deckRoles,
+      prefilledNames,
+      firstNightAwakeRoles: ['BARTENDER', 'DETECTIVE'],
+      gameLanguage: language,
+      hostName: language === 'en' ? 'Host' : 'گرداننده'
+    });
+    setActiveScreen('PLAYING');
+    setViewMode('HOST');
+    showToast(
+      language === 'en'
+        ? `Quick room ready (${seatCount} seats)! Tap "Deal Roles & Start".`
+        : `اتاق سریع با ${seatCount} صندلی آماده شد! دکمه «پخش نقش» را بزن.`
+    );
+  }, [language, showToast]);
+
   // 1. Landing Screen (Point 1 of 16-point spec)
   if (activeScreen === 'HOME') {
     return (
@@ -939,6 +1001,7 @@ export default function App() {
             setActiveScreen('GAME_CREATOR');
             soundEngine.playTick();
           }}
+          onQuickStartScenario={handleQuickStartParty}
           onOpenJoinGame={() => {
             setActiveScreen('PLAYING');
             setViewMode('PLAYER');
@@ -1788,6 +1851,18 @@ export default function App() {
           setIsRoleGuideOpen(true);
         }}
       />
+
+      {/* Global Live Action Feedback Toast */}
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-2xl bg-[var(--bg-elevated)] border border-[var(--accent-brass)] text-[var(--text-primary)] shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm font-extrabold max-w-[92vw] animate-in fade-in slide-in-from-bottom-3 duration-200"
+        >
+          <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent-brass)] shrink-0" />
+          <span className="truncate">{toastMessage}</span>
+        </div>
+      )}
 
     </div>
     </ErrorBoundary>

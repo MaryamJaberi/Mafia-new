@@ -688,20 +688,20 @@ export const PlayerCityScreen: React.FC<PlayerCityScreenProps> = ({
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setIsRoleCardPeeked(prev => !prev); }}
-                  className="p-5 rounded-2xl bg-[#0e121b] border border-[#e5a93c]/30 space-y-4 cursor-pointer select-none relative overflow-hidden transition-all"
+                  className="mafia-deco-frame p-6 space-y-4 cursor-pointer select-none overflow-hidden transition-all"
                 >
                   {!isRoleCardPeeked ? (
                     <div className="py-10 text-center space-y-3">
-                      <div className="w-16 h-16 mx-auto rounded-2xl bg-[#e5a93c]/15 border border-[#e5a93c]/40 flex items-center justify-center text-[#e5a93c]">
+                      <div className="mafia-wax-seal w-16 h-16 mx-auto rounded-2xl flex items-center justify-center">
                         <EyeOff className="w-8 h-8" />
                       </div>
-                      <div className="text-xs font-extrabold text-[#e5a93c] uppercase tracking-wider">
+                      <div className="text-xs font-extrabold text-[var(--accent-brass)] uppercase tracking-wider">
                         {t.stealthProtected || 'قفل ضدنگاه فعال است'}
                       </div>
-                      <p className="text-sm font-black text-white">
+                      <p className="text-sm font-black text-[var(--text-primary)]">
                         {t.holdToRevealRole || 'برای مشاهده نقش محرمانه لمس کنید'}
                       </p>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-[11px] text-[var(--text-secondary)]">
                         {t.tapToHideRole || 'بعد از ۵ ثانیه به‌طور خودکار مخفی می‌شود'}
                       </p>
                     </div>

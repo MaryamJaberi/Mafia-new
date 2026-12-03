@@ -18,6 +18,7 @@ import { NightEngineModal } from './NightEngineModal';
 import { DailyChronicleModal } from './DailyChronicleModal';
 const RoleGuideModal = React.lazy(() => import('../common/RoleGuideModal').then(m => ({ default: m.RoleGuideModal })));
 import { GodPhaseGuidanceWidget } from './GodPhaseGuidanceWidget';
+import { GodCopilotBanner } from './GodCopilotBanner';
 const HouseRulesModal = React.lazy(() => import('../common/HouseRulesModal').then(m => ({ default: m.HouseRulesModal })));
 const GameProfileModal = React.lazy(() => import('../common/GameProfileModal').then(m => ({ default: m.GameProfileModal })));
 const InteractiveMatrixModal = React.lazy(() => import('../common/InteractiveMatrixModal').then(m => ({ default: m.InteractiveMatrixModal })));
@@ -206,8 +207,29 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
   const showVictoryBanner = isMafiaVictory || isCitizenVictory || isIndependentVictory || room.phase === 'GAME_OVER';
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200" dir={isRtl ? 'rtl' : 'ltr'}>
-      
+    <div className="space-y-5 animate-in fade-in duration-200" dir={isRtl ? 'rtl' : 'ltr'}>
+
+      {/* Real God Co-Pilot Assistant — Eliminates confusion & cold start for first-time hosts */}
+      <GodCopilotBanner
+        room={room}
+        language={language}
+        onPrimaryAction={() => {
+          if (room.phase === 'LOBBY' || room.phase === 'SETUP' || room.phase === 'RULES_REVIEW' || room.phase === 'ROLE_DEAL') {
+            if (!room.rolesDistributed && onHostAction) {
+              onHostAction('DEAL_ROLES');
+            }
+            onSetPhase('INTRO_DAY', 1);
+          } else if (room.phase === 'GAME_OVER' || room.winner) {
+            setIsChronicleModalOpen(true);
+          } else {
+            handleAdvancePhase();
+          }
+        }}
+        onAddQuickBots={onAddTestBots}
+        onOpenNightEngine={() => setIsNightModalOpen(true)}
+        onOpenVoting={() => onSetPhase('DAY_VOTING', room.dayNumber)}
+      />
+
       {/* Victory Announcement Banner if game over condition reached */}
       {showVictoryBanner && (
         <div className={`p-6 rounded-3xl border shadow-2xl flex flex-wrap items-center justify-between gap-4 ${

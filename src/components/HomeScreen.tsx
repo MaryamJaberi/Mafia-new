@@ -6,12 +6,15 @@ import {
   Trash2, Lock, ShieldAlert, FileText, CheckSquare, Activity, AlertTriangle, KeyRound, Terminal
 } from 'lucide-react';
 import { Language, RoomState } from '../types/mafia';
+import { DEFAULT_SCENARIOS } from '../utils/scenarios';
 import { soundEngine } from '../utils/audioSynth';
 import { auth, onAuthStateChanged, User as FirebaseUser } from '../lib/firebase';
 import { isSuperAdmin, SUPER_ADMIN_EMAIL } from '../utils/authPermissions';
+import { ThemeSwitcher } from './common/ThemeSwitcher';
 
 interface HomeScreenProps {
   onOpenCreateGame: () => void;
+  onQuickStartScenario?: (scenarioId: string) => void;
   onOpenJoinGame: () => void;
   onOpenScenarios: () => void;
   onOpenRuleSearch?: () => void;
@@ -35,6 +38,7 @@ interface HomeScreenProps {
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenCreateGame,
+  onQuickStartScenario,
   onOpenJoinGame,
   onOpenScenarios,
   onOpenRuleSearch,
@@ -194,6 +198,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </button>
           )}
 
+          {/* Live 3-Theme Switcher (Velvet / Parlour / Dossier) */}
+          <ThemeSwitcher language={language} compact />
+
           {/* SINGLE ICON Language Switcher */}
           <div className="relative" ref={langMenuRef}>
             <button
@@ -254,20 +261,40 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {/* 2. Main Content Container */}
       <main className="max-w-5xl mx-auto w-full my-auto py-3 sm:py-5 space-y-4 sm:space-y-5">
         
-        {/* Secret Agent & Mafia Presence Hero Dossier Header */}
-        <div className="text-center pt-1 pb-1 space-y-2">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-black/60 border border-amber-500/30 text-xs font-mono font-bold text-amber-300 shadow-lg shadow-amber-500/5">
-            <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
-            <span className="tracking-wider uppercase">DOSSIER REF # 007-MAFIA-OS // CLASSIFIED OPERATIONS</span>
+        {/* Art Deco Velvet Hero Stage — Warm, Human, Zero-Jargon Welcome */}
+        <div className="mafia-deco-frame p-5 sm:p-7 text-center space-y-3">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[var(--accent-brass-soft)] border border-[var(--border-strong)] text-xs font-extrabold text-[var(--accent-brass)]">
+            <span className="w-2 h-2 rounded-full bg-[var(--accent-crimson)]" />
+            <span>
+              {isEn
+                ? 'Your Friendly Mafia Host Co-Pilot'
+                : language === 'ar'
+                  ? 'مساعدك الذكي لإدارة لعبة المافيا بسهولة'
+                  : language === 'tr'
+                    ? 'Mafya Yöneticisi İçin Akıllı Yardımcı'
+                    : 'دستیار واقعی گرداننده مافیا — حتی برای اولین بار'}
+            </span>
           </div>
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight flex items-center justify-center gap-2">
-            <span>{isEn ? 'Classified Mafia Syndicate OS' : 'کنسول محرمانه داوری و عملیات مافیا'}</span>
-            <span className="text-amber-400 text-2xl sm:text-3xl">🕵️‍♂️</span>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-[var(--text-primary)] tracking-tight flex items-center justify-center gap-2.5">
+            <span>
+              {isEn
+                ? 'Host Mafia Night Without Stress'
+                : language === 'ar'
+                  ? 'أدِر ليلة المافيا بدون أي ارتباك'
+                  : language === 'tr'
+                    ? 'Stres Olmadan Mafya Gecesi Yönet'
+                    : 'میز خدای مافیا؛ بی‌استرس و قدم‌به‌قدم'}
+            </span>
+            <span className="text-[var(--accent-brass)] text-2xl sm:text-3xl">🎭</span>
           </h2>
-          <p className="text-xs sm:text-sm text-slate-400 max-w-xl mx-auto leading-relaxed">
+          <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-xl mx-auto leading-relaxed">
             {isEn
-              ? 'Tactical referee console, anti-surveillance privacy cards for players, real-time encrypted voting, and live dossier sync.'
-              : 'کنسول همه‌کاره گرداننده، کارت‌های محرمانه با قفل ضددید روی گوشی بازیکنان، رأی‌گیری آنلاین و اتاق پرونده‌های سری.'}
+              ? 'We tell you what to say at every step, deal anti-peek secret cards to phones, tally votes, and resolve night conflicts automatically.'
+              : language === 'ar'
+                ? 'نخبرك ماذا تقول في كل مرحلة، نوزّع بطاقات سرية محمية، نحسب الأصوات ونحل أحداث الليل تلقائياً.'
+                : language === 'tr'
+                  ? 'Her adımda ne söyleyeceğinizi gösterir, gizli kartları dağıtır, oyları ve gece çatışmalarını otomatik çözer.'
+                  : 'هر مرحله دقیق می‌گوییم الان چی بگو و چه دکمه‌ای بزن؛ از پخش کارت ضدنگاه روی گوشی بچه‌ها تا محاسبه خودکار شب و رأی‌گیری.'}
           </p>
         </div>
 
@@ -423,6 +450,52 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         </div>
 
+        {/* Zero Cold-Start 1-Tap Quick-Start Party Strip */}
+        {onQuickStartScenario && (
+          <div className="mafia-card p-3.5 sm:p-4 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-black text-[var(--accent-brass)]">
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span>
+                  {isEn
+                    ? '1-Tap Quick Start (No Setup Needed)'
+                    : language === 'ar'
+                      ? 'بدء سريع بنقرة واحدة (بدون إعدادات)'
+                      : language === 'tr'
+                        ? 'Tek Dokunuşla Hızlı Başlat'
+                        : 'شروع سریع مهمانی با یک لمس (بدون تنظیمات پیچیده)'}
+                </span>
+              </div>
+              <span className="text-[11px] text-[var(--text-muted)]">
+                {isEn ? 'Instant seats + balanced deck' : 'صندلی آماده + نقش‌های بالانس‌شده'}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {[
+                { id: 'quick-compact-6', icon: '⚡', fa: 'جمع سریع ۶ نفره', en: 'Quick 6-Player', ar: 'سريع ٦ لاعبين', tr: 'Hızlı 6 Kişi' },
+                { id: 'classic-10', icon: '🎭', fa: 'کلاسیک ۱۰ نفره (محبوب‌ترین)', en: 'Classic 10 (Popular)', ar: 'كلاسيكي ١٠ (الأشهر)', tr: 'Klasik 10 (Popüler)' },
+                { id: 'godfather-11', icon: '🎩', fa: 'پدرخوانده ۱۱ نفره', en: 'Godfather 11', ar: 'العراب ١١', tr: 'Baba 11' },
+              ].map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => {
+                    soundEngine.playGong();
+                    onQuickStartScenario(preset.id);
+                  }}
+                  className="px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[var(--bg-elevated)] hover:border-[var(--accent-brass)] border border-[var(--border-subtle)] text-[var(--text-primary)] font-extrabold text-xs flex items-center justify-between gap-2 cursor-pointer transition-all"
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <span className="text-base">{preset.icon}</span>
+                    <span className="truncate">{preset[language] || preset.fa}</span>
+                  </span>
+                  <Arrow className="w-3.5 h-3.5 text-[var(--accent-brass)] shrink-0" />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* 3. Quick-Access Bento Grid */}
         <div>
           <div className="text-[11px] font-bold text-slate-400 px-1 mb-2.5 flex items-center justify-between">
@@ -449,7 +522,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </div>
               <div>
                 <div className="text-xs font-black text-white group-hover:text-cyan-300 truncate">
-                  {isEn ? '17 Scenarios' : '۱۷ سناریو'}
+                  {isEn ? `${DEFAULT_SCENARIOS.length} Scenarios` : `${DEFAULT_SCENARIOS.length.toLocaleString('fa-IR')} سناریو`}
                 </div>
                 <div className="text-[10px] text-slate-400 truncate mt-0.5">
                   {isEn ? 'Rules & Matrix' : 'پدرخوانده، زودیاک...'}

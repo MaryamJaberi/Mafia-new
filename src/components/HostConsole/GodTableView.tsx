@@ -889,8 +889,8 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
               {leftSlots.map(renderSeatSlot)}
             </div>
 
-            {/* THE CENTRAL TABLE CORE */}
-            <div className="flex-1 max-w-[290px] sm:max-w-sm md:max-w-md mx-1.5 sm:mx-4 bg-[#090d14]/95 border border-emerald-500/25 rounded-[30px] p-4 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.85)] flex flex-col items-center justify-center text-center relative overflow-hidden group backdrop-blur-md">
+            {/* THE CENTRAL TABLE CORE — Authentic Parlour Felt Table */}
+            <div className="mafia-felt-table flex-1 max-w-[290px] sm:max-w-sm md:max-w-md mx-1.5 sm:mx-4 rounded-[30px] p-4 sm:p-6 flex flex-col items-center justify-center text-center relative overflow-hidden group">
               
               {/* Inner Decorative Perimeter Ring */}
               <div className="absolute inset-1.5 rounded-[24px] border border-white/[0.04] pointer-events-none" />

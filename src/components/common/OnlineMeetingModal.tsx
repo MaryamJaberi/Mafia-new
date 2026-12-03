@@ -238,6 +238,18 @@ export const OnlineMeetingModal: React.FC<OnlineMeetingModalProps> = ({
           </button>
         </div>
 
+        {/* Static Hosting Notice (GitHub Pages / Single-Host Google Meet Mode) */}
+        {import.meta.env.VITE_STATIC_HOSTING === 'true' && (
+          <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-2.5 text-xs text-amber-200 leading-relaxed">
+            <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <div>
+              {language === 'en'
+                ? 'Static Web Mode (GitHub Pages): Run voice/video on Google Meet while the Host manages turns, timers, and accusation matrix locally and DMs secret role cards privately.'
+                : 'حالت استاتیک (تک‌گوشی گرداننده): صدای جمع روی گوگل میت است و گرداننده کل میز، تایمر و ماتریس اتهام را روی دستگاه خودش مدیریت کرده و کارت نقش‌ها را خصوصی در چت می‌فرستد.'}
+            </div>
+          </div>
+        )}
+
         {/* Current Call Status Card */}
         <div className="p-4 rounded-2xl bg-[#14151f] border border-white/10 space-y-3">
           <div className="flex items-center justify-between">
