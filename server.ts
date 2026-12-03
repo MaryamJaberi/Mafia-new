@@ -279,28 +279,18 @@ async function startServer() {
     }
 
     const token = req.headers.authorization?.replace('Bearer ', '');
-    const isHost = token === room.hostToken;
-    const playerId = req.query.playerId as string;
+    const isHost = Boolean(token && token === room.hostToken);
+    const playerId = typeof req.query.playerId === 'string' ? req.query.playerId : undefined;
 
     if (isHost || room.phase === 'GAME_OVER') {
       return res.json({ success: true, room });
     }
 
-    // Sanitize for player (hide other players' roles unless host revealed or game ended)
-    const sanitizedRoom: RoomState = {
-      ...room,
-      players: room.players.map(p => {
-        if (p.id === playerId) {
-          return p; // can see their own role
-        }
-        return {
-          ...p,
-          role: 'CITIZEN_SIMPLE' // hide other players' roles from network inspect
-        };
-      }),
-      hostToken: '', // do not leak host token
-      nightActions: room.nightActions.filter(na => na.isSuccessful === true) // only sanitized
-    };
+    // Unified strict sanitization: strips hostToken, hostSecretNotes, and masks other living players' roles
+    const sanitizedRoom = sanitizeRoomForClient(room, false, playerId);
+    if (Array.isArray(sanitizedRoom.nightActions)) {
+      sanitizedRoom.nightActions = sanitizedRoom.nightActions.filter((na: any) => na.isSuccessful === true);
+    }
 
     res.json({ success: true, room: sanitizedRoom });
   });
@@ -792,6 +782,7 @@ async function startServer() {
         const player = room.players.find(p => p.id === payload.playerId);
         if (player) {
           player.isAlive = true;
+          delete (player as any).eliminationCause;
         }
         break;
       }
