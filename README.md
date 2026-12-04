@@ -30,8 +30,8 @@
 ## Project docs
 
 - [STATUS.md](STATUS.md) — what works, what is half-done, known issues (English)
-- [GOALS.md](GOALS.md) — proposed goals (**draft**, not yet approved by Maryam)
-- [ROADMAP.md](ROADMAP.md) — placeholder until GOALS.md is approved
+- [GOALS.md](GOALS.md) — goals (approved 2026-12-04)
+- [ROADMAP.md](ROADMAP.md) — milestones and issues with effort estimates
 - [AGENTS.md](AGENTS.md) — rules for every AI tool working on this repo ([CLAUDE.md](CLAUDE.md) and [GEMINI.md](GEMINI.md) point to it)
 - [SECURITY.md](SECURITY.md) — security policy
 - [docs/project-brief.fa.md](docs/project-brief.fa.md) — project brief: goal, firm decisions (Persian)
