@@ -145,9 +145,6 @@ export const Header: React.FC<HeaderProps> = ({
                 <h1 className="text-xs sm:text-sm font-black tracking-tight text-white truncate">
                   {t.appTitle}
                 </h1>
-                <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 font-extrabold border border-amber-500/30">
-                  PRO
-                </span>
               </div>
               <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
                 <span className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${isOnline ? 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]' : 'bg-rose-500'}`} />

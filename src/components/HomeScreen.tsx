@@ -122,9 +122,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <span className="sm:hidden">{isEn ? 'Mafia' : 'مافیا'}</span>
                 <span className="hidden sm:inline">{isEn ? 'Mafia OS' : 'سیستم‌عامل مافیا'}</span>
               </h1>
-              <span className="hidden sm:inline text-[9px] uppercase font-mono px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-extrabold border border-amber-500/30 shrink-0">
-                PRO ✨
-              </span>
             </div>
             <p className="text-[10px] text-slate-400 truncate hidden xs:block">
               {isEn ? 'Smart Tournament Host Console & Player Client' : 'کنسول هوشمند مسابقات و میز بازی مافیا'}
@@ -181,20 +178,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             >
               <Video className="w-3.5 h-3.5 text-teal-400 shrink-0" />
               <span className="hidden md:inline text-[11px]">{isEn ? 'Google Meet' : 'گوگل میت'}</span>
-            </button>
-          )}
-
-          {/* Sound Toggle */}
-          {onToggleMute && (
-            <button
-              onClick={() => {
-                soundEngine.playTick();
-                onToggleMute();
-              }}
-              className="p-1.5 sm:px-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 border border-white/10 transition-all cursor-pointer active:scale-95"
-              title={isMuted ? (isEn ? 'Unmute Sound' : 'فعال‌سازی صدا') : (isEn ? 'Mute Sound' : 'قطع صدا')}
-            >
-              {isMuted ? <VolumeX className="w-3.5 h-3.5 text-slate-500" /> : <Volume2 className="w-3.5 h-3.5 text-amber-400" />}
             </button>
           )}
 
@@ -287,15 +270,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </span>
             <span className="text-[var(--accent-brass)] text-2xl sm:text-3xl">🎭</span>
           </h2>
-          <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-xl mx-auto leading-relaxed">
-            {isEn
-              ? 'We tell you what to say at every step, deal anti-peek secret cards to phones, tally votes, and resolve night conflicts automatically.'
-              : language === 'ar'
-                ? 'نخبرك ماذا تقول في كل مرحلة، نوزّع بطاقات سرية محمية، نحسب الأصوات ونحل أحداث الليل تلقائياً.'
-                : language === 'tr'
-                  ? 'Her adımda ne söyleyeceğinizi gösterir, gizli kartları dağıtır, oyları ve gece çatışmalarını otomatik çözer.'
-                  : 'هر مرحله دقیق می‌گوییم الان چی بگو و چه دکمه‌ای بزن؛ از پخش کارت ضدنگاه روی گوشی بچه‌ها تا محاسبه خودکار شب و رأی‌گیری.'}
-          </p>
         </div>
 
         {/* Active Game Alert Banner — P1 Fix: only show if a real match has players or moved past empty LOBBY */}
@@ -375,21 +349,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </span>
             </div>
 
-            <div className="space-y-2 text-right">
+            <div className="space-y-2 text-start">
               <h3 className="text-lg sm:text-xl font-black text-white group-hover:text-amber-300 transition-colors flex items-center gap-2">
                 <span>{isEn ? 'Host Game' : '۱. ساخت و مدیریت بازی'}</span>
-                <span className="text-xs text-amber-400/80 font-normal">✨</span>
               </h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                {isEn 
-                  ? 'Select scenario, auto-balance roles, speech timer, night order checklist, and live referee tools.' 
-                  : 'انتخاب سناریو، بالانس هوشمند نقش‌ها، تایمر صوتی صحبت، استعلام شب و ابزارهای داوری.'}
-              </p>
               {/* Localized mini feature tags */}
               <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#e5a93c]/85 pt-1 font-semibold">
-                <span>⏱️ {isEn ? 'Audio Timer' : 'تایمر صوتی'}</span>
+                <span>⏱️ {isEn ? 'Audio Timer' : 'تایمر صحبت'}</span>
                 <span>·</span>
-                <span>🌙 {isEn ? 'Night Engine' : 'استعلام شب'}</span>
+                <span>🌙 {isEn ? 'Night Engine' : 'موتور شب'}</span>
                 <span>·</span>
                 <span>⚖️ {isEn ? 'Auto-Balance' : 'بالانس خودکار'}</span>
               </div>
@@ -422,16 +390,10 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </span>
             </div>
 
-            <div className="space-y-2 text-right">
+            <div className="space-y-2 text-start">
               <h3 className="text-lg sm:text-xl font-black text-white group-hover:text-emerald-300 transition-colors flex items-center gap-2">
                 <span>{isEn ? 'Join Game' : '۲. ورود با کد یا اسکن QR'}</span>
-                <span className="text-xs text-emerald-400/80 font-normal">🚀</span>
               </h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                {isEn
-                  ? 'Scan table QR code, see secret role with anti-peek stealth mask, request challenge time, and vote live.'
-                  : 'اسکن سریع بارکد اتاق، دیدن کارت نقش با قفل ضددید، درخواست وقت چالش و رأی‌گیری زنده.'}
-              </p>
               {/* Localized mini feature tags */}
               <div className="flex flex-wrap items-center gap-2 text-[11px] text-emerald-300/85 pt-1 font-semibold">
                 <span>🕶️ {isEn ? 'Stealth Card' : 'کارت محرمانه'}</span>
@@ -496,153 +458,76 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         )}
 
-        {/* 3. Quick-Access Bento Grid */}
-        <div>
-          <div className="text-[11px] font-bold text-slate-400 px-1 mb-2.5 flex items-center justify-between">
-            <span className="flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>{isEn ? 'Quick Tool Suite & Tournament Details' : 'جعبه‌ابزار باحال و دسترسی سریع به امکانات'}</span>
-            </span>
-            <span className="text-[10px] text-slate-500 font-medium">{isEn ? 'Tap to explore' : 'یک لمس ساده ✨'}</span>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5">
-            
-            {/* Tile 1: 17 Scenarios & Clash Matrix */}
+        {/* 3. Clean 3-Tile Quick Access: Role Clash Matrix, Scenarios, Rule Search (Zero Duplicates / Zero Admin Traps) */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {/* Tile 1: Role-vs-Role Clash Matrix Table (جدول تقاطع نقش‌ها و سناریوها) */}
+          {onOpenMatrixModal && (
             <button
+              id="btn-home-role-matrix"
               onClick={() => {
                 soundEngine.playTick();
-                onOpenScenarios();
+                onOpenMatrixModal();
               }}
-              className="p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] hover:border-cyan-500/40 text-right transition-all flex flex-col justify-between gap-2.5 group cursor-pointer active:scale-95"
+              className="mafia-card p-4 hover:border-[var(--accent-brass)] text-start transition-all flex items-center gap-3 group cursor-pointer active:scale-[0.98]"
               dir={isRtl ? 'rtl' : 'ltr'}
             >
-              <div className="w-9 h-9 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center group-hover:scale-110 transition-transform text-lg shrink-0">
-                📜
+              <div className="w-10 h-10 rounded-xl bg-[var(--accent-brass-soft)] text-[var(--accent-brass)] flex items-center justify-center group-hover:scale-110 transition-transform text-xl shrink-0">
+                📊
               </div>
-              <div>
-                <div className="text-xs font-black text-white group-hover:text-cyan-300 truncate">
-                  {isEn ? `${DEFAULT_SCENARIOS.length} Scenarios` : `${DEFAULT_SCENARIOS.length.toLocaleString('fa-IR')} سناریو`}
+              <div className="min-w-0">
+                <div className="text-xs sm:text-sm font-black text-[var(--text-primary)] group-hover:text-[var(--accent-brass)] truncate">
+                  {isEn ? 'Role Clash Matrix' : language === 'ar' ? 'جدول تفاعل الأدوار' : language === 'tr' ? 'Rol Etkileşim Tablosu' : 'جدول تقاطع نقش‌ها'}
                 </div>
-                <div className="text-[10px] text-slate-400 truncate mt-0.5">
-                  {isEn ? 'Rules & Matrix' : 'پدرخوانده، زودیاک...'}
+                <div className="text-[11px] text-[var(--text-secondary)] truncate mt-0.5">
+                  {isEn ? 'Scenario-by-scenario matchups' : 'قوانین متقابل نقش‌ها در سناریوها'}
                 </div>
               </div>
             </button>
+          )}
 
-            {/* Tile 2: Google Meet Online Call & Sync */}
-            <button
-              onClick={() => {
-                soundEngine.playTick();
-                if (onOpenOnlineMeeting) onOpenOnlineMeeting();
-              }}
-              className="p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] hover:border-teal-500/40 text-right transition-all flex flex-col justify-between gap-2.5 group cursor-pointer active:scale-95"
-              dir={isRtl ? 'rtl' : 'ltr'}
-            >
-              <div className="w-9 h-9 rounded-xl bg-teal-500/15 text-teal-400 flex items-center justify-center group-hover:scale-110 transition-transform text-lg shrink-0">
-                📹
+          {/* Tile 2: Built-in Scenarios */}
+          <button
+            onClick={() => {
+              soundEngine.playTick();
+              onOpenScenarios();
+            }}
+            className="mafia-card p-4 hover:border-[var(--accent-turquoise)] text-start transition-all flex items-center gap-3 group cursor-pointer active:scale-[0.98]"
+            dir={isRtl ? 'rtl' : 'ltr'}
+          >
+            <div className="w-10 h-10 rounded-xl bg-[var(--accent-turquoise-soft)] text-[var(--accent-turquoise)] flex items-center justify-center group-hover:scale-110 transition-transform text-xl shrink-0">
+              📜
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-black text-[var(--text-primary)] group-hover:text-[var(--accent-turquoise)] truncate">
+                {isEn ? `${DEFAULT_SCENARIOS.length} Scenarios` : `${DEFAULT_SCENARIOS.length.toLocaleString('fa-IR')} سناریو`}
               </div>
-              <div>
-                <div className="text-xs font-black text-white group-hover:text-teal-300 truncate">
-                  {isEn ? 'Google Meet' : 'گوگل میت آنلاین'}
-                </div>
-                <div className="text-[10px] text-slate-400 truncate mt-0.5">
-                  {isEn ? 'Video & Voice Sync' : 'مکالمه همگام با بازی'}
-                </div>
+              <div className="text-[11px] text-[var(--text-secondary)] truncate mt-0.5">
+                {isEn ? 'Godfather, Zodiac, NATO...' : 'پدرخوانده، زودیاک، ناتو...'}
               </div>
-            </button>
+            </div>
+          </button>
 
-            {/* Tile 3: Rule Search & Disciplinary Code */}
-            <button
-              onClick={() => {
-                soundEngine.playTick();
-                if (onOpenRuleSearch) onOpenRuleSearch();
-              }}
-              className="p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] hover:border-amber-500/40 text-right transition-all flex flex-col justify-between gap-2.5 group cursor-pointer active:scale-95"
-              dir={isRtl ? 'rtl' : 'ltr'}
-            >
-              <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center group-hover:scale-110 transition-transform text-lg shrink-0">
-                🔎
+          {/* Tile 3: Rulebook Search */}
+          <button
+            onClick={() => {
+              soundEngine.playTick();
+              if (onOpenRuleSearch) onOpenRuleSearch();
+            }}
+            className="mafia-card p-4 hover:border-[var(--accent-brass)] text-start transition-all flex items-center gap-3 group cursor-pointer active:scale-[0.98]"
+            dir={isRtl ? 'rtl' : 'ltr'}
+          >
+            <div className="w-10 h-10 rounded-xl bg-[var(--accent-brass-soft)] text-[var(--accent-brass)] flex items-center justify-center group-hover:scale-110 transition-transform text-xl shrink-0">
+              🔎
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs sm:text-sm font-black text-[var(--text-primary)] group-hover:text-[var(--accent-brass)] truncate">
+                {isEn ? 'Rulebook Search' : 'جستجوی قوانین'}
               </div>
-              <div>
-                <div className="text-xs font-black text-white group-hover:text-amber-300 truncate">
-                  {isEn ? 'Rulebook Search' : 'جستجوی قوانین'}
-                </div>
-                <div className="text-[10px] text-slate-400 truncate mt-0.5">
-                  {isEn ? 'FAQ & Disciplinary' : 'آیین‌نامه و شبهات'}
-                </div>
+              <div className="text-[11px] text-[var(--text-secondary)] truncate mt-0.5">
+                {isEn ? 'FAQ & Disciplinary' : 'آیین‌نامه و شبهات'}
               </div>
-            </button>
-
-            {/* Tile 4: AI Scenario Builder (Admin-only — prevents premature login wall for ordinary users) */}
-            {isSuperAdmin(authUser) && (
-              <button
-                onClick={() => {
-                  soundEngine.playTick();
-                  if (onOpenAiScenarioBuilder) onOpenAiScenarioBuilder();
-                }}
-                className="p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] hover:border-purple-500/40 text-start transition-all flex flex-col justify-between gap-2.5 group cursor-pointer active:scale-95"
-                dir={isRtl ? 'rtl' : 'ltr'}
-              >
-                <div className="w-9 h-9 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center group-hover:scale-110 transition-transform text-lg shrink-0">
-                  🤖
-                </div>
-                <div>
-                  <div className="text-xs font-black text-white group-hover:text-purple-300 truncate">
-                    {isEn ? 'AI Builder' : 'طراح هوشمند AI'}
-                  </div>
-                  <div className="text-[10px] text-slate-400 truncate mt-0.5">
-                    {isEn ? 'Scenario Balance' : 'تحلیل بالانس نقش‌ها'}
-                  </div>
-                </div>
-              </button>
-            )}
-
-            {/* Tile 5: Dual Simulator */}
-            <button
-              onClick={() => {
-                soundEngine.playTick();
-                if (onOpenDualSimulator) onOpenDualSimulator();
-              }}
-              className="p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] hover:border-indigo-500/40 text-right transition-all flex flex-col justify-between gap-2.5 group cursor-pointer active:scale-95"
-              dir={isRtl ? 'rtl' : 'ltr'}
-            >
-              <div className="w-9 h-9 rounded-xl bg-indigo-500/15 text-indigo-400 flex items-center justify-center group-hover:scale-110 transition-transform text-lg shrink-0">
-                🎮
-              </div>
-              <div>
-                <div className="text-xs font-black text-white group-hover:text-indigo-300 truncate">
-                  {isEn ? 'Dual Simulator' : 'شبیه‌ساز مسابقه'}
-                </div>
-                <div className="text-[10px] text-slate-400 truncate mt-0.5">
-                  {isEn ? 'Host + Player live' : 'تست همزمان دو پنل'}
-                </div>
-              </div>
-            </button>
-
-            {/* Tile 6: Google Play & Cloud Saves */}
-            <button
-              onClick={() => {
-                soundEngine.playTick();
-                if (onOpenAuthProfile) onOpenAuthProfile();
-              }}
-              className="p-3.5 rounded-2xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] hover:border-amber-500/40 text-right transition-all flex flex-col justify-between gap-2.5 group cursor-pointer active:scale-95"
-              dir={isRtl ? 'rtl' : 'ltr'}
-            >
-              <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center group-hover:scale-110 transition-transform text-lg shrink-0">
-                ☁️
-              </div>
-              <div>
-                <div className="text-xs font-black text-white group-hover:text-amber-300 truncate">
-                  {isEn ? 'Cloud & Saves' : 'ذخیره ابری گوگل'}
-                </div>
-                <div className="text-[10px] text-slate-400 truncate mt-0.5">
-                  {isEn ? 'Firestore sync' : 'پشتیبان مسابقات'}
-                </div>
-              </div>
-            </button>
-
-          </div>
+            </div>
+          </button>
         </div>
 
         {/* 4. Exclusive Super Admin & Game Content / Test Results Panel (Revealed ONLY to m.jaberi1212@gmail.com) */}

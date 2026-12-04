@@ -1341,7 +1341,7 @@ export default function App() {
         onDeleteGame={handleDeleteRunningGame}
         isSuperAdminUser={isAuthorizedAdmin}
         onGoHome={() => setActiveScreen('HOME')}
-        roomId={room?.roomId}
+        roomId={viewMode === 'PLAYER' && !currentPlayer ? undefined : room?.roomId}
         isOnline={isOnline}
         isNightPhase={room?.phase === 'NIGHT'}
         onForceSync={forceSyncRoom}
@@ -1349,8 +1349,8 @@ export default function App() {
         isSyncing={isSyncing}
       />
 
-      {/* 16-Point Game Phase Stepper (Point 8 of 16-point spec) */}
-      {room && (
+      {/* 16-Point Game Phase Stepper (hidden when Player has not joined any room yet) */}
+      {room && !(viewMode === 'PLAYER' && !currentPlayer) && (
         <div className="max-w-7xl mx-auto w-full px-2 sm:px-6 pt-3">
           <GamePhaseStepper
             currentPhase={room.phase}
@@ -1431,19 +1431,25 @@ export default function App() {
               language={language}
             />
           ) : (
-            <div className="p-8 text-center bg-[#0f0f12] border border-white/10 rounded-3xl space-y-4 max-w-md mx-auto my-12">
-              <QrCode className="w-12 h-12 text-amber-400 mx-auto" />
-              <h3 className="text-lg font-bold text-[#e2e2e7]">
+            <div className="mafia-deco-frame p-8 text-center space-y-4 max-w-md mx-auto my-12">
+              <QrCode className="w-12 h-12 text-[var(--accent-brass)] mx-auto" />
+              <h3 className="text-lg font-bold text-[var(--text-primary)]">
                 {translations[language]?.notConnectedYet || 'شما هنوز به هیچ اتاقی متصل نیستید'}
               </h3>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[var(--text-secondary)]">
                 {translations[language]?.joinRoomPrompt || 'برای ورود به بازی گرداننده، روی دکمه زیر کلیک کنید و کد اتاق یا بارکد را وارد نمایید.'}
               </p>
               <button
                 onClick={() => setIsJoinModalOpen(true)}
-                className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs shadow-lg shadow-amber-500/20 cursor-pointer"
+                className="mafia-brass-btn w-full py-3 text-xs cursor-pointer"
               >
                 {translations[language]?.enterRoomCodeOrScanQr || 'ورود با کد اتاق یا اسکن QR'}
+              </button>
+              <button
+                onClick={() => setActiveScreen('HOME')}
+                className="ui-btn-secondary w-full py-2.5 text-xs cursor-pointer"
+              >
+                {language === 'en' ? 'Back to Home' : language === 'ar' ? 'العودة للرئيسية' : language === 'tr' ? 'Ana Sayfaya Dön' : 'بازگشت به صفحه اصلی'}
               </button>
             </div>
           )
@@ -1504,7 +1510,12 @@ export default function App() {
 
       <QRScannerModal
         isOpen={isJoinModalOpen}
-        onClose={() => setIsJoinModalOpen(false)}
+        onClose={() => {
+          setIsJoinModalOpen(false);
+          if (viewMode === 'PLAYER' && !currentPlayer) {
+            setActiveScreen('HOME');
+          }
+        }}
         onJoinRoom={handleJoinRoom}
         language={language}
         initialRoomId={joinUrlParams.roomId}
