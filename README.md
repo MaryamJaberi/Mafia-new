@@ -21,17 +21,22 @@
 
 ## تست‌ها
 
-این مخزن هنوز تست خودکار ندارد. فقط `npm run lint` (بررسی نوع‌ها) هست. تست‌هایی که باید نوشته شوند، به ترتیب اهمیت:
-
-1. یک بازی کامل کلاسیک ۱۰ نفره: شب، روز، رأی، پایان و اعلام برنده
-2. شرط بُرد برای هر سناریو (شهر، مافیا، نقش مستقل)
-3. ترتیب بیداری شب برای هر سناریو، در برابر مرجع قانون‌ها
-4. صفحهٔ ساخت بازی روی گوشی ۳۹۰ پیکسلی از عرض بیرون نزند (در نوامبر ۲۰۲۶ رفع شد)
-5. در نسخهٔ بدون سرور، دکمه‌های اتاق و مشاور پیام روشن بدهند
+`npm test` (Vitest، پوشهٔ `tests/`) و `npm run lint` (بررسی نوع‌ها). وضعیت تست‌ها و فهرست تست‌هایی که باید نوشته شوند (به ترتیب اهمیت) در [STATUS.md](STATUS.md#what-is-half-done) است.
 
 ## امنیت
 
 [SECURITY.md](SECURITY.md) را ببینید.
+
+## Project docs
+
+- [STATUS.md](STATUS.md) — what works, what is half-done, known issues (English)
+- [GOALS.md](GOALS.md) — goals (approved 2026-12-04)
+- [ROADMAP.md](ROADMAP.md) — milestones and issues with effort estimates
+- [AGENTS.md](AGENTS.md) — rules for every AI tool working on this repo ([CLAUDE.md](CLAUDE.md) and [GEMINI.md](GEMINI.md) point to it)
+- [SECURITY.md](SECURITY.md) — security policy
+- [docs/project-brief.fa.md](docs/project-brief.fa.md) — project brief: goal, firm decisions (Persian)
+- [docs/STATE_MACHINES.md](docs/STATE_MACHINES.md) — map of the app's state machines
+- [docs/claude-code-prompt.md](docs/claude-code-prompt.md) — starter prompt for Claude Code sessions (Persian)
 
 ---
 
