@@ -37,4 +37,7 @@ When adding a modal, close the one that opened it; do not add a 26th flag if an 
 
 ## Safety note
 
-This repo has no automated tests. Any change to `dispatchAction` or phase handling should come with a test first.
+There is a small Vitest suite (`npm test`, `tests/`), but it does not exercise the local fallback in
+`App.tsx`, and the phase/action tests in `tests/tenGamesE2E.test.ts` only run against a live server
+on `localhost:3000` (without one they return early and pass). Any change to `dispatchAction` or phase
+handling should come with a test first. Current test coverage: [STATUS.md](../STATUS.md#what-is-half-done).
