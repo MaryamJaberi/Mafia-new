@@ -83,12 +83,22 @@ export const InteractiveMatrixModal: React.FC<InteractiveMatrixModalProps> = ({
 
   if (!isOpen) return null;
 
+  const getCellText = (scenario: MatrixScenario, roleAId: string, roleBId: string): string => {
+    const key = pair(roleAId, roleBId);
+    if (scenario.cellMap && scenario.cellMap[key]) {
+      return scenario.cellMap[key];
+    }
+    const found = scenario.cells.find(
+      c => (c.a === roleAId && c.b === roleBId) || (c.a === roleBId && c.b === roleAId)
+    );
+    return found?.t || '';
+  };
+
   const handleCellClick = (scenario: MatrixScenario, roleAId: string, roleBId: string) => {
     soundEngine.playTick();
     const ra = scenario.roles.find(r => r.id === roleAId);
     const rb = scenario.roles.find(r => r.id === roleBId);
-    const key = pair(roleAId, roleBId);
-    const text = scenario.cellMap?.[key] || '';
+    const text = getCellText(scenario, roleAId, roleBId);
     const isDiag = roleAId === roleBId;
     const hasText = Boolean(text && text.trim());
     const localizedDetailText = getLocalizedCellDetail(scenario, roleAId, roleBId, text, language);
@@ -570,15 +580,16 @@ export const InteractiveMatrixModal: React.FC<InteractiveMatrixModalProps> = ({
                           {rowRole.n}
                         </th>
                         {currentScenario.roles.map((colRole) => {
-                          const key = pair(rowRole.id, colRole.id);
-                          const text = currentScenario.cellMap?.[key];
+                          const text = getCellText(currentScenario, rowRole.id, colRole.id);
                           const isDiag = rowRole.id === colRole.id;
                           const hasText = Boolean(text && text.trim());
+                          const cleanPreview = text ? text.replace(/\*\*/g, '').replace(/\n+/g, ' ').slice(0, 140) : '';
 
                           return (
                             <td
                               key={colRole.id}
                               onClick={() => handleCellClick(currentScenario, rowRole.id, colRole.id)}
+                              title={hasText ? `${rowRole.n}${isDiag ? '' : ` × ${colRole.n}`}: ${cleanPreview}` : `${rowRole.n} × ${colRole.n}`}
                               className={`border-b border-l border-white/10 p-2 sm:p-3 text-center cursor-pointer transition-all ${
                                 isDiag
                                   ? 'bg-amber-500/10 hover:bg-amber-500/20'

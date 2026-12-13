@@ -1,7 +1,7 @@
 import { Language } from '../types/mafia';
 import { 
   MatrixScenario, MatrixRole, GeneralRole, LastMoveCard, 
-  GeneralRuleSection, OtherScenario, RAW_SCENARIOS, 
+  GeneralRuleSection, OtherScenario, getAllMatrixScenarios, 
   GENERAL_ROLES, LAST_MOVE_CARDS, GENERAL_RULES, OTHER_SCENARIOS,
   pair
 } from '../data/matrixData';
@@ -102,14 +102,14 @@ export const SCENARIO_NAMES_I18N: Record<string, Record<Language, LocalizedScena
       notes: 'Sorgu Yargıcının gündüz vakti şüphelileri doğrudan yargılama gücüne odaklanır.'
     }
   },
-  jack: {
+  jacksparrow: {
     fa: {
-      name: 'جک اسپارو (دزدان دریایی)',
+      name: 'پدرخوانده جک (جک گنجشکه)',
       players: '۱۰ تا ۱۲ نفر',
       notes: 'طلسم جک، تغییر ساید بازیکنان و نبردهای هیجان‌انگیز شبانه.'
     },
     en: {
-      name: 'Jack Sparrow (Pirate Curse)',
+      name: 'Godfather Jack (Jack Sparrow)',
       players: '10 to 12 Players',
       notes: 'Features the pirate captain with soul spell and dynamic allegiance shifts.'
     },
@@ -124,48 +124,268 @@ export const SCENARIO_NAMES_I18N: Record<string, Record<Language, LocalizedScena
       notes: 'Korsan büyüsü, oyuncuların taraf değiştirmesi ve gece çatışmaları.'
     }
   },
-  artesh: {
+  negotiation: {
     fa: {
-      name: 'ارتش سری و تفنگدار',
-      players: '۱۰ تا ۱۴ نفر',
-      notes: 'تقسیم تفنگ‌های جنگی و مشقی، بازپرسی‌های مخفی و نبرد مسلحانه.'
+      name: 'مذاکره',
+      players: '۹ تا ۱۲ نفر',
+      notes: 'تبدیل شهروند ساده یا زره‌پوش بی‌زره به مافیا در شب مذاکره؛ همراه با خبرنگار و اسنایپر.'
     },
     en: {
-      name: 'Secret Army & Gunners',
-      players: '10 to 14 Players',
-      notes: 'Heavy firepower with live vs blank bullets distributed each morning.'
+      name: 'Negotiation',
+      players: '9 to 12 Players',
+      notes: 'Mafia Negotiator can recruit a Simple Citizen or unarmored Armored player; countered by Journalist.'
     },
     ar: {
-      name: 'الجيش السري والمسلحون',
-      players: 'من 10 إلى 14 لاعباً',
-      notes: 'توزيع البنادق الحقيقية والصوتية والمعارك المسلحة في وضح النهار.'
+      name: 'المفاوضة',
+      players: 'من 9 إلى 12 لاعباً',
+      notes: 'تجنيد مواطن بسيط أو مدرع بلا درع لصف المافيا مع وجود الصحفي والقناص.'
     },
     tr: {
-      name: 'Gizli Ordu ve Silahşorlar',
-      players: '10 - 14 Oyuncu',
-      notes: 'Gerçek ve kuru sıkı mermilerin dağıtımı, gündüz çatışmaları.'
+      name: 'Müzakere',
+      players: '9 - 12 Oyuncu',
+      notes: 'Mafya Müzakerecisi sade köylüyü kendi tarafına çekebilir; Gazeteci bunu araştırır.'
     }
   },
-  shab_ha: {
+  tekavar: {
+    fa: {
+      name: 'تکاور / ناتو',
+      players: '۹ تا ۱۵ نفر',
+      notes: 'این سناریو مذاکره‌کننده ندارد؛ تکاور با شات مافیا فعال می‌شود و ناتو با حدس نقش حذف قطعی می‌زند.'
+    },
+    en: {
+      name: 'Commando / NATO',
+      players: '9 to 15 Players',
+      notes: 'Commando activates when shot by Mafia; NATO eliminates power roles by exact guess; Hostage-Taker vs Guard.'
+    },
+    ar: {
+      name: 'الكوماندوز / الناتو',
+      players: 'من 9 إلى 15 لاعباً',
+      notes: 'يتفعّل الكوماندوز عند إطلاق النار عليه؛ الناتو يقصي أصحاب الأدوار بالتخمين الدقيق.'
+    },
+    tr: {
+      name: 'Komando / NATO',
+      players: '9 - 15 Oyuncu',
+      notes: 'Komando vurulduğunda aktifleşir; NATO rol tahminiyle kesin eleme yapar.'
+    }
+  },
+  nights: {
     fa: {
       name: 'شب‌های مافیا (فیلیمو)',
       players: '۱۲ نفر',
-      notes: 'سناریوی رسمی و محبوب نمایش خانگی با کارآگاه، اسنایپر، دکتر لکتر و شهردار.'
+      notes: 'سناریوی رسمی و محبوب نمایش خانگی با کارآگاه، حرفه‌ای، دکتر لکتر، شهردار، روان‌شناس و جوکر.'
     },
     en: {
-      name: 'Filimo Mafia Nights',
+      name: 'Mafia Nights (Filimo)',
       players: '12 Players',
-      notes: 'Standard tournament format with Detective, Sniper, Dr. Lecter, and Mayor.'
+      notes: 'Standard tournament format with Detective, Professional, Dr. Lecter, Mayor, Psychologist, and Joker.'
     },
     ar: {
       name: 'ليالي مافيا الرسمية',
       players: '12 لاعباً',
-      notes: 'النسخة التنافسية الرسمية مع المحقق، القناص، دكتور ليكتر، ورئيس البلدية.'
+      notes: 'النسخة التنافسية الرسمية مع المحقق، المحترف، دكتور ليكتر، رئيس البلدية والجوكر.'
     },
     tr: {
-      name: 'Resmi Turnuva Mafya Geceleri',
+      name: 'Mafya Geceleri (Resmi)',
       players: '12 Oyuncu',
-      notes: 'Dedektif, Keskin Nişancı, Dr. Lecter ve Belediye Başkanı içeren standart turnuva modu.'
+      notes: 'Dedektif, Profesyonel, Dr. Lecter, Belediye Başkanı ve Joker içeren turnuva modu.'
+    }
+  },
+  namayande: {
+    fa: {
+      name: 'نماینده',
+      players: '۱۰ تا ۱۲ نفر',
+      notes: 'حضور نماینده، هکر و تفنگدار در جدال اطلاعاتی و انتخاباتی شهر.'
+    },
+    en: {
+      name: 'Representative',
+      players: '10 to 12 Players',
+      notes: 'Features Representative, Hacker, and Gunner in a high-stakes information battle.'
+    },
+    ar: {
+      name: 'المندوب (النائب)',
+      players: 'من 10 إلى 12 لاعباً',
+      notes: 'يضم المندوب والهاكر والمسلح في صراع معلوماتي.'
+    },
+    tr: {
+      name: 'Temsilci',
+      players: '10 - 12 Oyuncu',
+      notes: 'Temsilci, Hacker ve Silahşor rollerini içeren bilgi odaklı senaryo.'
+    }
+  },
+  motekhases: {
+    fa: {
+      name: 'متخصص',
+      players: '۱۲ نفر',
+      notes: 'سناریوی تاکتیکی با گادفادر، لابی‌من، سایه، متخصص، مارشال، رنجر و آدم‌برفی.'
+    },
+    en: {
+      name: 'Specialist',
+      players: '12 Players',
+      notes: 'Tactical scenario featuring Specialist, Lobbyist, Shadow, Marshal, Ranger, and Snowman.'
+    },
+    ar: {
+      name: 'المتخصص',
+      players: '12 لاعباً',
+      notes: 'سيناريو تكتيكي يضم المتخصص ورجل اللوبي والظل والمارشال ورجل الثلج.'
+    },
+    tr: {
+      name: 'Uzman',
+      players: '12 Oyuncu',
+      notes: 'Uzman, Lobici, Gölge, Mareşal, Korucu ve Kardan Adam rolleriyle taktiksel senaryo.'
+    }
+  },
+  dentist: {
+    fa: {
+      name: 'دنتیست',
+      players: '۱۲ نفره — سه ساید',
+      notes: 'سناریوی سه‌سایده با دنتیست مستقل (معرفی شب‌های فرد/زوج)، چرچیل، دکستر و گان‌اسمیت.'
+    },
+    en: {
+      name: 'Dentist',
+      players: '12 Players — 3 Factions',
+      notes: 'Three-faction scenario with Independent Dentist, Churchill, Dexter, and Gunsmith.'
+    },
+    ar: {
+      name: 'طبيب الأسنان (دنتيست)',
+      players: '12 لاعباً — 3 أطراف',
+      notes: 'سيناريو ثلاثي الأطراف مع دنتيست المستقل وتشرشل وديكستر وصانع الأسلحة.'
+    },
+    tr: {
+      name: 'Dişçi (Dentist)',
+      players: '12 Oyuncu — 3 Taraf',
+      notes: 'Bağımsız Dentist, Churchill, Dexter ve Silah Ustası içeren üç taraflı senaryo.'
+    }
+  },
+  scam: {
+    fa: {
+      name: 'اسکام',
+      players: '۶ تا ۱۲ نفر',
+      notes: 'سناریوی پرسرعت با مجاز بودن کلیم نقش و فریب‌کاری آزاد.'
+    },
+    en: {
+      name: 'Scam',
+      players: '6 to 12 Players',
+      notes: 'Fast-paced bluffing scenario where open role-claiming and deception are core mechanics.'
+    },
+    ar: {
+      name: 'سكام (الخداع)',
+      players: 'من 6 إلى 12 لاعباً',
+      notes: 'سيناريو سريع يعتمد على ادعاء الأدوار والخداع الحر.'
+    },
+    tr: {
+      name: 'Scam (Blöf)',
+      players: '6 - 12 Oyuncu',
+      notes: 'Açık rol iddiası ve blöf üzerine kurulu hızlı senaryo.'
+    }
+  },
+  saqi: {
+    fa: {
+      name: 'ساقی',
+      players: '۱۰ تا ۱۲ نفر',
+      notes: 'حضور ساقی با شراب اختلال‌گر در کنار قاضی، تفنگدار و نقش‌های کلاسیک.'
+    },
+    en: {
+      name: 'Bartender (Saqi)',
+      players: '10 to 12 Players',
+      notes: 'Features the Bartender who scrambles or blocks night abilities alongside Judge and Gunner.'
+    },
+    ar: {
+      name: 'الساقي',
+      players: 'من 10 إلى 12 لاعباً',
+      notes: 'يضم الساقي الذي يعطّل أو يعكس قدرات الليل مع القاضي والمسلح.'
+    },
+    tr: {
+      name: 'Saki (Barmen)',
+      players: '10 - 12 Oyuncu',
+      notes: 'Gece yeteneklerini karıştıran veya engelleyen Saki rolüyle oynanır.'
+    }
+  },
+  alijenab: {
+    fa: {
+      name: 'عالیجناب',
+      players: '۸ تا ۱۲ نفر',
+      notes: 'سناریوی دراماتیک با جان میلتون، شرور، مارتین ویل و وفاداران.'
+    },
+    en: {
+      name: 'His Excellency (Alijenab)',
+      players: '8 to 12 Players',
+      notes: 'Dramatic intrigue scenario featuring John Milton, Villain, Martin Vail, and Loyalists.'
+    },
+    ar: {
+      name: 'صاحب السمو',
+      players: 'من 8 إلى 12 لاعباً',
+      notes: 'سيناريو درامي يضم جون ميلتون والشرير ومارتن فيل والأوفياء.'
+    },
+    tr: {
+      name: 'Ekselansları',
+      players: '8 - 12 Oyuncu',
+      notes: 'John Milton, Kötü Adam ve Martin Vail rolleriyle gerilimli senaryo.'
+    }
+  },
+  sherlock: {
+    fa: {
+      name: 'شرلوک هلمز (پدرخوانده شرلوک)',
+      players: '۱۰ تا ۱۲ نفر',
+      notes: 'نسخه شرلوک از سناریوی پدرخوانده؛ شرلوک مستقل با حدس دقیق نقش‌ها برنده می‌شود.'
+    },
+    en: {
+      name: 'Sherlock Holmes (Godfather Variant)',
+      players: '10 to 12 Players',
+      notes: 'Godfather variant featuring Independent Sherlock Holmes who wins by deducing exact roles.'
+    },
+    ar: {
+      name: 'شرلوك هولمز (نسخة العراب)',
+      players: 'من 10 إلى 12 لاعباً',
+      notes: 'نسخة شرلوك من سيناريو العراب حيث يفوز شرلوك المستقل بتخمين الأدوار بدقة.'
+    },
+    tr: {
+      name: 'Sherlock Holmes (Godfather Varyantı)',
+      players: '10 - 12 Oyuncu',
+      notes: 'Bağımsız Sherlock Holmes’un rolleri tahmin ederek kazandığı Godfather varyantı.'
+    }
+  },
+  traitor: {
+    fa: {
+      name: 'شهروند خائن',
+      players: '۷ تا ۱۲ نفر',
+      notes: 'شهروند خائن در شب با مافیا بیدار نمی‌شود ولی با برد مافیا برنده است.'
+    },
+    en: {
+      name: 'Traitor Citizen',
+      players: '7 to 12 Players',
+      notes: 'The Traitor appears as Town to the Detective and does not wake with Mafia, yet wins with Mafia.'
+    },
+    ar: {
+      name: 'المواطن الخائن',
+      players: 'من 7 إلى 12 لاعباً',
+      notes: 'لا يستيقظ الخائن مع المافيا ويظهر مواطناً للمحقق لكنه يفوز بفوز المافيا.'
+    },
+    tr: {
+      name: 'Hain Köylü',
+      players: '7 - 12 Oyuncu',
+      notes: 'Hain köylü mafyayla uyanmaz ve dedektife köylü görünür ama mafyayla kazanır.'
+    }
+  },
+  russian: {
+    fa: {
+      name: 'مافیای روسی',
+      players: '۵ الی N نفر',
+      notes: 'ساده‌ترین سناریو بدون شات شب؛ حذف فقط با رأی روز انجام می‌شود.'
+    },
+    en: {
+      name: 'Russian Mafia',
+      players: '5+ Players',
+      notes: 'Pure social deduction with no night kills — eliminations happen solely through day voting.'
+    },
+    ar: {
+      name: 'المافيا الروسية',
+      players: '5 لاعبين فأكثر',
+      notes: 'أبسط سيناريو بلا قتل ليلي؛ الإقصاء يتم فقط عبر تصويت النهار.'
+    },
+    tr: {
+      name: 'Rus Mafyası',
+      players: '5+ Oyuncu',
+      notes: 'Gece öldürmesi olmayan, yalnızca gündüz oylamasıyla oynanan saf çıkarım modu.'
     }
   }
 };
@@ -226,7 +446,7 @@ export function getLocalizedMatrixScenario(scenario: MatrixScenario, lang: Langu
 }
 
 export function getLocalizedMatrixScenarios(lang: Language): MatrixScenario[] {
-  return RAW_SCENARIOS.map(s => getLocalizedMatrixScenario(s, lang));
+  return getAllMatrixScenarios().map(s => getLocalizedMatrixScenario(s, lang));
 }
 
 /**
