@@ -620,6 +620,9 @@ export default function App() {
         } else if (actionType === 'CLOSE_VOTING') {
           if (copy.votingState) {
             const vs = copy.votingState;
+            if (typeof payload.manualCount === 'number') {
+              vs.manualCount = payload.manualCount;
+            }
             const target = copy.players.find(p => p.id === vs.targetPlayerId);
             const livingCount = copy.players.filter(p => p.isAlive).length;
             const defenseThreshold = Math.ceil(livingCount / 2);

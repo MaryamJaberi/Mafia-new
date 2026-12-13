@@ -110,8 +110,12 @@ export const VotingDefenseModal: React.FC<VotingDefenseModalProps> = ({
 
   const handleApplyVotesAndClose = () => {
     soundEngine.playGong();
-    onManualCountChange(manualVoteCount);
-    onCloseVoting();
+    if (onHostAction) {
+      onHostAction('CLOSE_VOTING', { manualCount: manualVoteCount });
+    } else {
+      onManualCountChange(manualVoteCount);
+      onCloseVoting();
+    }
   };
 
   const handleEliminatePlayer = (pId: string) => {
@@ -286,17 +290,26 @@ export const VotingDefenseModal: React.FC<VotingDefenseModalProps> = ({
                     <div className="flex items-center gap-3">
                       <button
                         onClick={() => setManualVoteCount(Math.max(0, manualVoteCount - 1))}
-                        className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white font-black text-sm"
+                        className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white font-black text-sm cursor-pointer"
                       >
                         -
                       </button>
                       <span className="text-lg font-black text-amber-400 min-w-[2rem] text-center">{manualVoteCount}</span>
                       <button
                         onClick={() => setManualVoteCount(Math.min(livingCount, manualVoteCount + 1))}
-                        className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white font-black text-sm"
+                        className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white font-black text-sm cursor-pointer"
                       >
                         +
                       </button>
+                      <span className={`text-[11px] font-bold px-2 py-0.5 rounded-lg ${
+                        manualVoteCount >= currentThreshold
+                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                          : 'bg-white/5 text-slate-400 border border-white/10'
+                      }`}>
+                        {manualVoteCount >= currentThreshold
+                          ? (activeLang === 'en' ? `✓ Threshold met (${manualVoteCount}/${currentThreshold})` : `✓ حد نصاب رسید (${manualVoteCount}/${currentThreshold})`)
+                          : (activeLang === 'en' ? `${manualVoteCount}/${currentThreshold} needed` : `${manualVoteCount} از ${currentThreshold} رأی`)}
+                      </span>
                     </div>
 
                     <button

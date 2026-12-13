@@ -91,7 +91,13 @@ export const PhaseControlBar: React.FC<PhaseControlBarProps> = ({
   const currentPhaseIndex = phases.findIndex(p => p.id === room.phase);
 
   const goToNextPhase = () => {
-    if (currentPhaseIndex >= 0 && currentPhaseIndex < phases.length - 1) {
+    if (room.phase === 'INTRO_DAY') {
+      onSetPhase('INTRO_NIGHT', 1);
+      soundEngine.playGong();
+    } else if (room.phase === 'INTRO_NIGHT') {
+      onSetPhase('DAY_DISCUSSION', 1);
+      soundEngine.playMorningDawn();
+    } else if (currentPhaseIndex >= 0 && currentPhaseIndex < phases.length - 1) {
       const nextP = phases[currentPhaseIndex + 1].id;
       onSetPhase(nextP, room.dayNumber);
       soundEngine.playGong();
@@ -110,7 +116,7 @@ export const PhaseControlBar: React.FC<PhaseControlBarProps> = ({
     return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
   };
 
-  const isNight = room.phase === 'NIGHT';
+  const isNight = room.phase === 'NIGHT' || room.phase === 'INTRO_NIGHT';
 
   return (
     <div className={`rounded-3xl border p-4 sm:p-5 transition-all shadow-xl backdrop-blur-md ${
