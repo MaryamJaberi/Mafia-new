@@ -480,6 +480,8 @@ export default function App() {
       KILL_PLAYER: isEnLang ? 'Player marked eliminated.' : 'خروج بازیکن ثبت شد.',
       ELIMINATE_PLAYER: isEnLang ? 'Player eliminated from the city.' : 'خروج بازیکن ثبت شد.',
       REVIVE_PLAYER: isEnLang ? 'Player returned to the game.' : 'بازیکن به بازی برگشت.',
+      RESET_GAME: isEnLang ? 'Match reset — ready for a new round!' : 'بازی ریست شد — آمادهٔ دور جدید!',
+      REVEAL_AND_CONFIRM_ROLE: isEnLang ? 'Role confirmed — seat turned green!' : 'دیدن نقش تأیید شد — وضعیت صندلی سبز شد!',
     };
     if (feedbackMap[actionType]) {
       showToast(feedbackMap[actionType]);
@@ -653,6 +655,7 @@ export default function App() {
 
           copy.players.forEach(p => {
             p.isMuted = false;
+            p.inDefense = false;
             if (deadIds.includes(p.id)) {
               p.isAlive = false;
               p.eliminationCause = 'NIGHT_SHOT';
@@ -664,6 +667,10 @@ export default function App() {
               p.isMuted = true;
             }
           });
+          if (copy.votingState) {
+            copy.votingState.defenseCandidates = [];
+            copy.votingState.isOpen = false;
+          }
           if (narrative) {
             copy.morningChronicle = narrative;
             copy.announcements.unshift({
@@ -679,6 +686,31 @@ export default function App() {
           }
           copy.dayNumber = (copy.dayNumber || 1) + 1;
           copy.phase = 'DAY_DISCUSSION';
+        } else if (actionType === 'RESET_GAME') {
+          copy.phase = 'LOBBY';
+          copy.dayNumber = 1;
+          copy.winner = undefined;
+          copy.morningChronicle = '';
+          copy.accusations = [];
+          copy.abilityUsage = {};
+          copy.lastBlockedTargetId = null;
+          copy.nostradamusSide = undefined;
+          copy.rolesDistributed = false;
+          if (copy.votingState) {
+            copy.votingState.defenseCandidates = [];
+            copy.votingState.isOpen = false;
+            copy.votingState.votes = {};
+          }
+          copy.players = copy.players.map(p => ({
+            ...p,
+            isAlive: true,
+            inDefense: false,
+            isMuted: false,
+            fouls: 0,
+            roleRevealedAndConfirmed: false,
+            eliminationCause: undefined,
+            hasShield: Boolean(ROLE_DEFINITIONS[p.role as string]?.hasNightShield || p.role === 'ARMORED'),
+          }));
         } else if (actionType === 'UPDATE_GOD_META') {
           if (payload.nostradamusSide !== undefined) copy.nostradamusSide = payload.nostradamusSide as any;
           if (payload.nostradamusScannedIds !== undefined) copy.nostradamusScannedIds = payload.nostradamusScannedIds as string[];
@@ -962,10 +994,12 @@ export default function App() {
     );
   };
 
-  // Current Player entity for player mode
-  const currentPlayer = room?.players.find(p => p.id === currentPlayerId) || room?.players[0];
+  // Current Player entity for player mode (strict: never leak Seat 1 when PLAYER has not joined!)
+  const currentPlayer = viewMode === 'PLAYER'
+    ? (currentPlayerId ? room?.players.find(p => p.id === currentPlayerId) : undefined)
+    : (room?.players.find(p => p.id === currentPlayerId) || room?.players[0]);
 
-  // Handle game creation from GameCreatorScreen (Point 2 of 16-point spec)
+  // Handle game creation from GameCreatorScreen (shuffles deckRoles so Seat 1 isn't always Godfather!)
   const handleGameCreated = async (params: {
     scenarioId: string;
     totalSeats: number;
@@ -978,10 +1012,11 @@ export default function App() {
     const newRoomId = 'MAFIA-' + Math.random().toString(36).substring(2, 6).toUpperCase();
     const newJoinToken = Math.random().toString(36).substring(2, 8);
     const newHostToken = 'host_' + Date.now();
+    const shuffledDeck = [...params.deckRoles].sort(() => Math.random() - 0.5);
 
     const newPlayers: Player[] = Array.from({ length: params.totalSeats }).map((_, idx) => {
       const name = params.prefilledNames[idx] || `${language === 'en' ? 'Player' : 'بازیکن'} ${idx + 1}`;
-      const roleItem = params.deckRoles[idx];
+      const roleItem = shuffledDeck[idx];
       return {
         id: `p_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 6)}`,
         name,
@@ -1451,7 +1486,7 @@ export default function App() {
             currentPhase={room.phase}
             dayNumber={room.dayNumber}
             language={language}
-            onSelectPhase={(phase) => dispatchAction('SET_PHASE', { phase })}
+            onSelectPhase={viewMode === 'PLAYER' ? undefined : (phase) => dispatchAction('SET_PHASE', { phase })}
           />
         </div>
       )}
@@ -1523,6 +1558,7 @@ export default function App() {
               currentPlayer={currentPlayer}
               onSendAccusation={(targetId) => dispatchAction('ADD_ACCUSATION', { accuserId: currentPlayer.id, targetId })}
               onVote={(targetPlayerId, voteValue) => dispatchAction('SUBMIT_VOTE', { targetPlayerId, voteValue })}
+              onConfirmRoleSeen={() => dispatchAction('REVEAL_AND_CONFIRM_ROLE', { playerId: currentPlayer.id })}
               language={language}
             />
           ) : (
@@ -1945,18 +1981,20 @@ export default function App() {
         />
       </React.Suspense>
 
-      {/* Omnipresent Floating God Table & Reference Drawer */}
-      <GlobalGodInfoDrawer
-        room={room}
-        language={language}
-        onOpenMatrixModal={() => {
-          setActiveMatrixScenarioId(room?.scenarioId || 'classic');
-          setIsMatrixModalOpen(true);
-        }}
-        onOpenRoleGuide={(roleId) => {
-          setIsRoleGuideOpen(true);
-        }}
-      />
+      {/* Omnipresent Floating God Table & Reference Drawer (HOST ONLY — never leak roles in PLAYER view!) */}
+      {viewMode !== 'PLAYER' && (
+        <GlobalGodInfoDrawer
+          room={room}
+          language={language}
+          onOpenMatrixModal={() => {
+            setActiveMatrixScenarioId(room?.scenarioId || 'classic');
+            setIsMatrixModalOpen(true);
+          }}
+          onOpenRoleGuide={(roleId) => {
+            setIsRoleGuideOpen(true);
+          }}
+        />
+      )}
 
       {/* Global Live Action Feedback Toast */}
       {toastMessage && (

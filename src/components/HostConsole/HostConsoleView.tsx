@@ -190,22 +190,30 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
   const hasHostileIndependent = livingIndependents.some(p =>
     ['ZODIAC', 'WEREWOLF', 'JOKER', 'DENTIST', 'JACK_SPARROW'].includes(p.role as string)
   );
+  const hasAliveSoloKiller = livingIndependents.some(p =>
+    ['ZODIAC', 'WEREWOLF'].includes(p.role as string)
+  );
+  const hasAliveDentist = livingIndependents.some(p => (p.role as string) === 'DENTIST');
   const jokerLynched = room.players.some(p => !p.isAlive && p.role === 'JOKER' && p.eliminationCause === 'DAY_VOTE');
   const soloKiller1v1 =
     livingMafia.length === 0 &&
     livingCitizens.length <= 1 &&
-    livingIndependents.some(p => ['WEREWOLF', 'ZODIAC', 'DENTIST', 'JACK_SPARROW'].includes(p.role as string));
+    livingIndependents.some(p => ['WEREWOLF', 'ZODIAC', 'JACK_SPARROW'].includes(p.role as string));
+  const dentistWin =
+    hasAliveDentist && (livingMafia.length === 0 || livingPlayers.length <= 3);
 
   // 1. Independent Victory:
   const isIndependentVictory = !isPreGamePhase && room.players.length > 0 && (
     room.winner === 'INDEPENDENT' ||
     jokerLynched ||
     soloKiller1v1 ||
+    dentistWin ||
     (livingMafia.length === 0 && livingCitizens.length === 0 && livingIndependents.length > 0)
   );
 
-  // 2. Mafia Victory: Mafia must equal or exceed ALL living opponents combined
-  const isMafiaVictory = !isPreGamePhase && !isIndependentVictory && livingMafia.length > 0 && livingMafia.length >= livingNonMafia.length;
+  // 2. Mafia Victory: Mafia must equal or exceed ALL living opponents combined (and never auto-win 1v1 against a live solo killer like Zodiac!)
+  const isMafia1v1SoloKiller = hasAliveSoloKiller && livingMafia.length === 1 && livingCitizens.length === 0 && livingIndependents.length === 1;
+  const isMafiaVictory = !isPreGamePhase && !isIndependentVictory && !isMafia1v1SoloKiller && livingMafia.length > 0 && livingMafia.length >= livingNonMafia.length;
 
   // 3. Citizen Victory: All mafia dead AND no hostile independents remain
   const isCitizenVictory = !isPreGamePhase && !isIndependentVictory && !isMafiaVictory && room.players.length > 0 && livingMafia.length === 0 && !hasHostileIndependent;
@@ -271,7 +279,14 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
             </div>
           </div>
           <button
-            onClick={() => onSetPhase('LOBBY', 1)}
+            onClick={() => {
+              soundEngine.playGong();
+              if (onHostAction) {
+                onHostAction('RESET_GAME');
+              } else {
+                onSetPhase('LOBBY', 1);
+              }
+            }}
             className="px-5 py-2.5 rounded-xl bg-amber-500 text-black font-extrabold text-xs hover:bg-amber-400 transition-colors shadow-lg shadow-amber-500/20 cursor-pointer"
           >
             {t.startNewGameBtn || 'شروع بازی جدید'}

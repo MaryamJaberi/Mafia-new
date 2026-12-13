@@ -29,6 +29,7 @@ interface PlayerCityScreenProps {
   currentPlayer: Player;
   onSendAccusation: (targetId: string) => void;
   onVote?: (targetPlayerId: string, voteValue: boolean) => void;
+  onConfirmRoleSeen?: () => void;
   language: Language;
 }
 
@@ -37,6 +38,7 @@ export const PlayerCityScreen: React.FC<PlayerCityScreenProps> = ({
   currentPlayer,
   onSendAccusation,
   onVote,
+  onConfirmRoleSeen,
   language
 }) => {
   const t = translations[language] || translations.fa;
@@ -75,7 +77,8 @@ export const PlayerCityScreen: React.FC<PlayerCityScreenProps> = ({
   const roleDef = ROLE_DEFINITIONS[currentPlayer.role] || ROLE_DEFINITIONS.CITIZEN_SIMPLE;
   const livingPlayers = room.players.filter(p => p.isAlive);
   const deadPlayers = room.players.filter(p => !p.isAlive);
-  const isNight = room.phase === 'NIGHT';
+  const isNight = room.phase === 'NIGHT' || room.phase === 'INTRO_NIGHT';
+  const isGameOver = room.phase === 'GAME_OVER' || Boolean(room.winner);
 
   // Join Link URL for QR Code
   const joinUrl = `${window.location.origin}${window.location.pathname}?join=${room.roomId}&token=${room.joinToken}`;
@@ -161,6 +164,42 @@ export const PlayerCityScreen: React.FC<PlayerCityScreenProps> = ({
   return (
     <div className="max-w-4xl mx-auto space-y-4 animate-in fade-in duration-200 pb-16">
       
+      {/* Game Over Winner Banner for Players */}
+      {isGameOver && (
+        <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-amber-500/20 via-[#151520] to-amber-500/20 border border-amber-500/40 text-center space-y-1.5 shadow-xl animate-in fade-in">
+          <div className="text-2xl">🏆</div>
+          <h3 className="text-base sm:text-lg font-black text-amber-300">
+            {room.winner === 'MAFIA'
+              ? (isEn ? 'Mafia Victory! 🔴' : 'پیروزی تیم مافیا! 🔴')
+              : room.winner === 'INDEPENDENT'
+                ? (isEn ? 'Independent Victory! 🟣' : 'پیروزی ساید مستقل! 🟣')
+                : (isEn ? 'Citizens Victory! 🟢' : 'پیروزی شهروندان! 🟢')}
+          </h3>
+          <p className="text-xs text-slate-300">
+            {isEn ? 'The match has concluded. Everyone may now reveal their secret roles.' : 'مسابقه به پایان رسید؛ اکنون می‌توانید کارت‌های نقش یکدیگر را ببینید.'}
+          </p>
+        </div>
+      )}
+
+      {/* Minimalist Night Privacy Veil Banner */}
+      {isNight && !isGameOver && (
+        <div className="p-3.5 rounded-2xl bg-indigo-950/60 border border-indigo-500/35 flex items-center justify-between gap-3 text-xs text-indigo-200 animate-in fade-in">
+          <div className="flex items-center gap-2.5">
+            <Moon className="w-5 h-5 text-indigo-400 shrink-0 animate-pulse" />
+            <div>
+              <div className="font-black text-indigo-200">
+                {room.phase === 'INTRO_NIGHT'
+                  ? (isEn ? 'Intro Night — Eyes Closed' : 'شب معارفه — همه چشم‌ها بسته')
+                  : (isEn ? `Night ${room.dayNumber} — City is Asleep` : `شب ${room.dayNumber} — شهر در خواب است`)}
+              </div>
+              <div className="text-[11px] text-indigo-300/80">
+                {isEn ? 'Keep your phone face-down until the Host announces morning.' : 'گوشی را برگردانید و منتظر اعلام صبح توسط گرداننده بمانید.'}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Live Voice / Video Meeting Banner */}
       {room.meetingUrl && (
         <div className="p-3 sm:p-4 rounded-3xl bg-gradient-to-r from-teal-500/20 via-emerald-500/15 to-teal-500/20 border border-teal-500/40 text-white shadow-lg shadow-teal-500/10 space-y-2">
@@ -634,7 +673,7 @@ export const PlayerCityScreen: React.FC<PlayerCityScreenProps> = ({
                     </div>
                   </div>
 
-                  {!isSelf && !isDead && (
+                  {!isSelf && !isDead && currentPlayer.isAlive && !isNight && !isGameOver && (
                     <button
                       onClick={() => setAccuseTargetPlayer(p)}
                       className="px-3.5 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
@@ -888,6 +927,7 @@ export const PlayerCityScreen: React.FC<PlayerCityScreenProps> = ({
       <SecretRoleCardModal
         isOpen={showSecretRoleModal}
         onClose={() => setShowSecretRoleModal(false)}
+        onConfirmSeen={onConfirmRoleSeen}
         player={currentPlayer}
         language={language}
       />

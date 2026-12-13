@@ -314,10 +314,33 @@ export const VotingDefenseModal: React.FC<VotingDefenseModalProps> = ({
 
                     <button
                       onClick={handleApplyVotesAndClose}
-                      className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs transition-all shadow-md shadow-emerald-500/20"
+                      className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs transition-all shadow-md shadow-emerald-500/20 cursor-pointer"
                     >
                       ثبت آرا و بستن رأی‌گیری ✓
                     </button>
+                  </div>
+
+                  {/* 1-Tap Quick Vote Number Chips (Cafe Speed UX) */}
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    {Array.from({ length: livingCount + 1 }, (_, n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => {
+                          soundEngine.playTick();
+                          setManualVoteCount(n);
+                        }}
+                        className={`min-w-[30px] h-7 px-2 rounded-lg text-xs font-black font-mono transition-all cursor-pointer ${
+                          manualVoteCount === n
+                            ? 'bg-amber-500 text-black shadow'
+                            : n >= currentThreshold
+                              ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30'
+                              : 'bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10'
+                        }`}
+                      >
+                        {n}
+                      </button>
+                    ))}
                   </div>
                 </div>
               )}

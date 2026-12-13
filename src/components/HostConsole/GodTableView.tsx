@@ -234,10 +234,13 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
 
   const players = [...room.players].sort((a, b) => (a.seatNumber || 0) - (b.seatNumber || 0));
 
-  // Determine total seats based on scenario capacity, manual override, or current players count (supports 6-player compact scenarios!)
+  // Determine total seats based on manual override, custom deck size, scenario capacity, or current players count
+  const deckLength = Array.isArray((room as any).deckRoles) && (room as any).deckRoles.length > 0
+    ? (room as any).deckRoles.length
+    : null;
   const scenarioCapacity = tableCapacityOverride !== null
     ? tableCapacityOverride
-    : getScenarioCapacity(room.scenarioId);
+    : (deckLength !== null ? deckLength : getScenarioCapacity(room.scenarioId));
   const targetCapacity = Math.max(room.players.length, scenarioCapacity, 6);
 
   // Build seatSlots array (occupied vs empty)
@@ -299,10 +302,12 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
   const bottomSlots = seatSlots.slice(topCount + rightCount, topCount + rightCount + bottomCount).reverse();
   const leftSlots = seatSlots.slice(topCount + rightCount + bottomCount, total).reverse();
 
+  const isPreGame = ['LOBBY', 'SETUP', 'RULES_REVIEW', 'ROLE_DEAL'].includes(room.phase);
   const isNight = room.phase === 'NIGHT' || room.phase === 'INTRO_NIGHT';
   const isDay = !isNight;
   const livingCitizens = room.players.filter(p => p.isAlive && (ROLE_DEFINITIONS[p.role]?.affiliation === 'CITIZEN' || p.customRoleAffiliation === 'CITIZEN'));
   const livingMafia = room.players.filter(p => p.isAlive && (ROLE_DEFINITIONS[p.role]?.affiliation === 'MAFIA' || p.customRoleAffiliation === 'MAFIA'));
+  const livingIndependents = room.players.filter(p => p.isAlive && (ROLE_DEFINITIONS[p.role]?.affiliation === 'INDEPENDENT' || p.customRoleAffiliation === 'INDEPENDENT'));
 
   // Copy Room Link (GitHub Pages & token-aware!)
   const handleCopyInvite = () => {
@@ -917,7 +922,7 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
 
               {/* Phase & Day Indicator */}
               <div className="relative z-10 flex items-center gap-2">
-                {room.phase === 'LOBBY' ? (
+                {isPreGame ? (
                   <div className="flex items-center gap-2 text-amber-300 font-extrabold text-base sm:text-xl">
                     <Crown className="w-5 h-5 text-amber-400 animate-pulse" />
                     <span>{t.gameSetupTable || (isEn ? "Match Setup" : "آماده‌سازی مسابقه")}</span>
@@ -947,7 +952,7 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
 
               {/* Daily Report / Night Summary text */}
               <div className="relative z-10 mt-2.5 px-3.5 py-2 rounded-xl bg-black/50 border border-white/[0.06] text-xs sm:text-sm text-slate-200 leading-relaxed">
-                {room.phase === 'LOBBY' ? (
+                {isPreGame ? (
                   <span className="text-amber-200/90 font-medium">
                     🟢 {room.players.length} {t.playersSeatedSummary || (isEn ? "players seated at table" : "بازیکن دور میز نشسته‌اند")} ({isEn ? "Capacity" : (t.seatNumberLabel || "ظرفیت")}: {targetCapacity})
                   </span>
@@ -961,20 +966,25 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
               </div>
 
               {/* Live Faction Counts during active match */}
-              {room.phase !== 'LOBBY' && (
-                <div className="relative z-10 mt-2 flex items-center justify-center gap-3 text-xs font-bold text-slate-300">
+              {!isPreGame && (
+                <div className="relative z-10 mt-2 flex flex-wrap items-center justify-center gap-2 text-xs font-bold text-slate-300">
                   <span className="px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-300">
                     🟢 {livingCitizens.length} {t.citizen || (isEn ? "Citizen" : "شهروند")}
                   </span>
                   <span className="px-2 py-0.5 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300">
                     🔴 {livingMafia.length} {t.mafia || (isEn ? "Mafia" : "مافیا")}
                   </span>
+                  {livingIndependents.length > 0 && (
+                    <span className="px-2 py-0.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-300">
+                      🟣 {livingIndependents.length} {isEn ? "Independent" : "مستقل"}
+                    </span>
+                  )}
                 </div>
               )}
 
               {/* Primary Action Button (Start Game / End Day / Next Phase / Night Engine) */}
               <div className="relative z-10 mt-3.5 w-full flex flex-col items-center gap-1.5">
-                {room.phase === 'LOBBY' ? (
+                {isPreGame ? (
                   <button
                     onClick={() => {
                       soundEngine.playGong();
@@ -987,7 +997,7 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
                     className="w-full py-2.5 sm:py-3 px-4 sm:px-6 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-300 hover:brightness-110 text-black font-black text-xs sm:text-sm shadow-lg shadow-amber-500/25 flex items-center justify-center gap-2 transition-all active:scale-98 cursor-pointer"
                   >
                     <Play className="w-4 h-4 fill-black" />
-                    <span>{t.startMatchDayOne || (isEn ? "Start Match ➔ Day 1" : "آغاز مسابقه ➔ روز اول")}</span>
+                    <span>{t.startMatchDayOne || (isEn ? "Start Match ➔ Intro Day" : "پخش نقش و شروع بازی ➔")}</span>
                   </button>
                 ) : (
                   <button

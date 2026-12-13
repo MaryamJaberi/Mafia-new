@@ -151,17 +151,25 @@ export const NightEngineModal: React.FC<NightEngineModalProps> = ({
   interface NightResolutionResult {
     deaths: string[];
     logs: string[];
+    publicLogs: string[];
     brokenShieldPlayerIds: string[];
   }
 
   const resolveConflicts = (): NightResolutionResult => {
     const deaths: string[] = [];
     const logs: string[] = [];
+    const publicLogs: string[] = [];
     const brokenShieldPlayerIds: string[] = [];
     const doctorBlocked = isPlayerBlocked(doctor);
-    const effectiveDoctorSave = doctorBlocked ? '' : doctorSaveTarget;
+    const effectiveDoctorSave =
+      doctorBlocked || (doctor && doctorSaveTarget === doctor.id && doctorSelfSaveUsed)
+        ? ''
+        : doctorSaveTarget;
     const lecterBlocked = isPlayerBlocked(doctorLecter);
-    const effectiveLecterSave = lecterBlocked ? '' : doctorLecterSaveTarget;
+    const effectiveLecterSave =
+      lecterBlocked || (doctorLecter && doctorLecterSaveTarget === doctorLecter.id && lecterSelfSaveUsed)
+        ? ''
+        : doctorLecterSaveTarget;
 
     // 0. Pre-pass: Bartender / Matador blocks
     if (bartenderTarget) {
@@ -185,6 +193,12 @@ export const NightEngineModal: React.FC<NightEngineModalProps> = ({
       return Boolean((def?.hasNightShield || target.role === 'ARMORED') && target.hasShield !== false);
     };
 
+    // Mutual exclusion: Negotiator buyout or NATO/Sixth Sense replaces regular Mafia Shot
+    const mafiaShotReplacedBySpecial = Boolean(saulRecruitTarget || (natoTargetId && natoGuessedRole));
+    const mafiaShooterBlockedByBartender =
+      Boolean(bartenderTarget) &&
+      mafiaPlayers.some(m => m.id === bartenderTarget && (m.role === 'GODFATHER' || mafiaPlayers.length === 1));
+
     // 1A. NATO / Godfather Sixth Sense Role Guess (bypasses Doctor!)
     if (natoTargetId && natoGuessedRole && !isPlayerBlocked(natoOrGodfather)) {
       const target = room.players.find(p => p.id === natoTargetId);
@@ -200,24 +214,31 @@ export const NightEngineModal: React.FC<NightEngineModalProps> = ({
       }
     }
 
-    // 1B. Mafia Kill
-    if (mafiaKillTarget) {
-      const target = room.players.find(p => p.id === mafiaKillTarget);
-      if (effectiveDoctorSave === mafiaKillTarget) {
-        logs.push(isEn ? `Doctor saved ${target?.name}'s life from mafia shot.` : `پزشک شهر جان ${target?.name} را در برابر شلیک مافیا نجات داد.`);
-      } else if (hasActiveNightShield(target)) {
-        brokenShieldPlayerIds.push(target!.id);
-        logs.push(isEn ? `Mafia shot hit ${target?.name}'s shield and broke it.` : `شلیک مافیا به سپر/جلیقه ${target?.name} اصابت کرد و سپر او شکست.`);
+    // 1B. Mafia Kill (suppressed if Negotiator/NATO used or Bartender blocked Mafia shooter)
+    if (mafiaKillTarget && !mafiaShotReplacedBySpecial) {
+      if (mafiaShooterBlockedByBartender) {
+        logs.push(isEn ? `Bartender neutralized the Mafia night shot.` : `ساقی شات شبانهٔ مافیا را خنثی کرد.`);
       } else {
-        if (!deaths.includes(mafiaKillTarget)) deaths.push(mafiaKillTarget);
-        logs.push(isEn ? `${target?.name} was eliminated by mafia shot.` : `${target?.name} با شلیک مافیا کشته شد.`);
+        const target = room.players.find(p => p.id === mafiaKillTarget);
+        if (effectiveDoctorSave === mafiaKillTarget) {
+          logs.push(isEn ? `Doctor saved ${target?.name}'s life from mafia shot.` : `پزشک شهر جان ${target?.name} را در برابر شلیک مافیا نجات داد.`);
+        } else if (hasActiveNightShield(target)) {
+          brokenShieldPlayerIds.push(target!.id);
+          logs.push(isEn ? `Mafia shot hit ${target?.name}'s shield and broke it.` : `شلیک مافیا به سپر/جلیقه ${target?.name} اصابت کرد و سپر او شکست.`);
+        } else {
+          if (!deaths.includes(mafiaKillTarget)) deaths.push(mafiaKillTarget);
+          logs.push(isEn ? `${target?.name} was eliminated by mafia shot.` : `${target?.name} با شلیک مافیا کشته شد.`);
+        }
       }
     }
 
-    // 1C. Zodiac Even-Night Kill
+    // 1C. Zodiac Even-Night Kill (Guard backfire kills Zodiac!)
     if (zodiacKillTarget && zodiac && isEvenNight && !isPlayerBlocked(zodiac)) {
       const target = room.players.find(p => p.id === zodiacKillTarget);
-      if (effectiveDoctorSave === zodiacKillTarget) {
+      if (target?.role === 'GUARD') {
+        if (!deaths.includes(zodiac.id)) deaths.push(zodiac.id);
+        logs.push(isEn ? `Zodiac shot Guard (${target.name}) and was eliminated by backfire!` : `زودیاک به محافظ (${target.name}) شلیک کرد و خودش از بازی حذف شد!`);
+      } else if (effectiveDoctorSave === zodiacKillTarget) {
         logs.push(isEn ? `Doctor saved ${target?.name} from Zodiac.` : `پزشک جان ${target?.name} را از شلیک زودیاک نجات داد.`);
       } else if (hasActiveNightShield(target)) {
         if (!brokenShieldPlayerIds.includes(target!.id)) brokenShieldPlayerIds.push(target!.id);
@@ -228,8 +249,8 @@ export const NightEngineModal: React.FC<NightEngineModalProps> = ({
       }
     }
 
-    // 2. Sniper Shot (respects houseRules + Godfather shield + Independent rule + Lecter/Doctor)
-    if (sniperShotTarget && sniper && !isPlayerBlocked(sniper)) {
+    // 2. Sniper Shot (respects 2-bullet cap + houseRules + Godfather shield + Independent rule + Lecter)
+    if (sniperShotTarget && sniper && sniperBulletsLeft > 0 && !isPlayerBlocked(sniper)) {
       const target = room.players.find(p => p.id === sniperShotTarget);
       const targetAff = target?.customRoleAffiliation || ROLE_DEFINITIONS[target?.role || 'CITIZEN_SIMPLE']?.affiliation || 'CITIZEN';
 
@@ -281,26 +302,55 @@ export const NightEngineModal: React.FC<NightEngineModalProps> = ({
         : `استعلام وضعیت قبرستان: تا این لحظه ${deadMafiaCount} مافیا و ${deadCitizenCount} شهروند از بازی خارج شده‌اند.`);
     }
 
-    // NOTE: claimsNote is NEVER pushed to public narrative (Host Secret Privacy Fix!)
-    return { deaths, logs, brokenShieldPlayerIds };
+    // Build strictly PUBLIC sunrise summary (NEVER leaks Doctor save, Matador/Bartender block, Gunner, or Die-Hard secrets!)
+    if (deaths.length > 0) {
+      const deadNames = deaths.map(id => room.players.find(p => p.id === id)?.name || '').filter(Boolean).join('، ');
+      publicLogs.push(
+        isEn
+          ? `Morning Dawn: ${deadNames} exited the game last night.`
+          : `طلوع صبح: دیشب ${deadNames} از بازی خارج شد.`
+      );
+    } else {
+      publicLogs.push(
+        isEn
+          ? 'Morning Dawn: A peaceful night passed with no eliminations.'
+          : 'طلوع صبح: شب آرام گذشت و کسی از بازی خارج نشد.'
+      );
+    }
+    if (natashaMuteTarget && !isPlayerBlocked(natasha)) {
+      const target = room.players.find(p => p.id === natashaMuteTarget);
+      if (target) {
+        publicLogs.push(isEn ? `${target.name} is silenced for today.` : `${target.name} امروز سایلنت است.`);
+      }
+    }
+    if (constantineReviveTarget && constantine && !isPlayerBlocked(constantine)) {
+      const revived = room.players.find(p => p.id === constantineReviveTarget);
+      if (revived) {
+        publicLogs.push(isEn ? `${revived.name} returned to the city!` : `${revived.name} به شهر بازگشت!`);
+      }
+    }
+
+    // NOTE: claimsNote & god-only logs are NEVER pushed to public narrative (Host Secret Privacy Fix!)
+    return { deaths, logs, publicLogs, brokenShieldPlayerIds };
   };
 
-  const { deaths: predictedDeaths, logs: predictedLogs, brokenShieldPlayerIds: predictedBrokenShields } = resolveConflicts();
+  const { deaths: predictedDeaths, logs: predictedLogs, publicLogs: predictedPublicLogs, brokenShieldPlayerIds: predictedBrokenShields } = resolveConflicts();
 
   const handleApplyResolution = () => {
     soundEngine.playGong();
-    const narrative = predictedLogs.join(' ');
+    const narrative = predictedPublicLogs.join(' ');
     const usageDelta: Record<string, number> = {};
-    if (doctor && doctorSaveTarget === doctor.id) usageDelta['DOCTOR_SELF_SAVE'] = (room.abilityUsage?.['DOCTOR_SELF_SAVE'] || 0) + 1;
-    if (doctorLecter && doctorLecterSaveTarget === doctorLecter.id) usageDelta['LECTER_SELF_SAVE'] = (room.abilityUsage?.['LECTER_SELF_SAVE'] || 0) + 1;
-    if (sniper && sniperShotTarget && !isPlayerBlocked(sniper)) usageDelta['SNIPER_BULLETS'] = sniperBulletsUsed + 1;
+    if (doctor && doctorSaveTarget === doctor.id && !isPlayerBlocked(doctor)) usageDelta['DOCTOR_SELF_SAVE'] = (room.abilityUsage?.['DOCTOR_SELF_SAVE'] || 0) + 1;
+    if (doctorLecter && doctorLecterSaveTarget === doctorLecter.id && !isPlayerBlocked(doctorLecter)) usageDelta['LECTER_SELF_SAVE'] = (room.abilityUsage?.['LECTER_SELF_SAVE'] || 0) + 1;
+    if (sniper && sniperShotTarget && sniperBulletsLeft > 0 && !isPlayerBlocked(sniper)) usageDelta['SNIPER_BULLETS'] = sniperBulletsUsed + 1;
     if (dieHard && dieHardInquiryRequested && !isPlayerBlocked(dieHard)) usageDelta['DIE_HARD_INQUIRY'] = dieHardInquiriesUsed + 1;
     if (constantine && constantineReviveTarget && !isPlayerBlocked(constantine)) usageDelta['CONSTANTINE_REVIVE'] = 1;
     if (saulOrNegotiator && saulRecruitTarget && !isPlayerBlocked(saulOrNegotiator)) usageDelta['SAUL_BUYOUT'] = 1;
 
-    const metaPayload: Record<string, any> = {};
+    const metaPayload: Record<string, any> = {
+      lastBlockedTargetId: matadorBlockTarget || null,
+    };
     if (Object.keys(usageDelta).length > 0) metaPayload.abilityUsage = usageDelta;
-    if (matadorBlockTarget) metaPayload.lastBlockedTargetId = matadorBlockTarget;
     if (nostradamusSidePick) metaPayload.nostradamusSide = nostradamusSidePick;
     if (constantineReviveTarget && constantine && !isPlayerBlocked(constantine)) metaPayload.revivePlayerId = constantineReviveTarget;
     if (saulRecruitTarget && saulOrNegotiator && !isPlayerBlocked(saulOrNegotiator)) {
@@ -310,9 +360,7 @@ export const NightEngineModal: React.FC<NightEngineModalProps> = ({
     if (claimsNote.trim()) {
       metaPayload.hostSecretNotes = { [`night_${room.dayNumber}`]: claimsNote.trim() };
     }
-    if (Object.keys(metaPayload).length > 0) {
-      onHostAction?.('UPDATE_GOD_META', metaPayload);
-    }
+    onHostAction?.('UPDATE_GOD_META', metaPayload);
 
     onResolveNight(predictedDeaths, (!isPlayerBlocked(natasha) ? natashaMuteTarget : '') || undefined, narrative, predictedBrokenShields);
     onClose();
@@ -734,13 +782,21 @@ export const NightEngineModal: React.FC<NightEngineModalProps> = ({
               </span>
               <select
                 value={saulRecruitTarget}
-                onChange={(e) => setSaulRecruitTarget(e.target.value)}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setSaulRecruitTarget(v);
+                  if (v) setMafiaKillTarget('');
+                }}
                 className="ui-input w-full text-xs font-bold px-3 py-2"
               >
-                <option value="">-- {t.none || 'خرید انجام نشد'} --</option>
-                {livingPlayers.filter(p => p.role === 'CITIZEN_SIMPLE').map(p => (
-                  <option key={p.id} value={p.id}>{p.name} (#{p.seatNumber})</option>
-                ))}
+                <option value="">-- {t.none || 'خرید / مذاکره انجام نشد'} --</option>
+                {livingPlayers
+                  .filter(p => p.role === 'CITIZEN_SIMPLE' || (p.role === 'ARMORED' && p.hasShield === false))
+                  .map(p => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} (#{p.seatNumber}){p.role === 'ARMORED' ? (isEn ? ' — Unarmored' : ' — زره‌پوش بی‌زره') : ''}
+                    </option>
+                  ))}
               </select>
             </div>
           )}
