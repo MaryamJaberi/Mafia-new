@@ -59,7 +59,13 @@ export const LobbyManager: React.FC<LobbyManagerProps> = ({
   const isRtl = isRtlLanguage(language);
   const isEn = language === 'en';
   const [copied, setCopied] = useState(false);
+  const [lobbyToast, setLobbyToast] = useState<string | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
+
+  const showLobbyFeedback = (msg: string) => {
+    setLobbyToast(msg);
+    setTimeout(() => setLobbyToast(prev => (prev === msg ? null : prev)), 2600);
+  };
   const [editingPlayerId, setEditingPlayerId] = useState<string | null>(null);
   const [editNameInput, setEditNameInput] = useState('');
   const [lobbyViewTab, setLobbyViewTab] = useState<'SCENARIOS' | 'MY_SCENARIOS' | 'BUNDLES'>('SCENARIOS');
@@ -149,6 +155,7 @@ export const LobbyManager: React.FC<LobbyManagerProps> = ({
     if (onReorderPlayers) {
       onReorderPlayers(withSeats);
     }
+    showLobbyFeedback(isEn ? 'Seat numbers shuffled randomly!' : 'شماره صندلی‌ها به صورت تصادفی بُر خورد!');
   };
 
   // Apply Role Bundle to Players in room
@@ -160,6 +167,7 @@ export const LobbyManager: React.FC<LobbyManagerProps> = ({
         onChangeRole(p.id, bundleRoles[idx]);
       }
     });
+    showLobbyFeedback(isEn ? `Applied "${bundle.name}" bundle.` : `دسته نقش «${bundle.name}» روی بازیکنان اعمال شد.`);
   };
 
   // Open Deck Builder with a specific Scenario
@@ -182,6 +190,7 @@ export const LobbyManager: React.FC<LobbyManagerProps> = ({
         onChangeRole(room.players[idx].id, roleId);
       }
     });
+    showLobbyFeedback(isEn ? `Scenario "${scenario.name}" activated.` : `سناریوی «${scenario.name}» روی میز فعال شد.`);
   };
 
   // Confirm modified deck from DeckBuilder
@@ -351,6 +360,13 @@ export const LobbyManager: React.FC<LobbyManagerProps> = ({
                 </button>
               </div>
             </div>
+
+            {lobbyToast && (
+              <div className="px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-bold flex items-center gap-2 animate-in fade-in">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>{lobbyToast}</span>
+              </div>
+            )}
 
             {/* View Mode Toggle: Standard Scenarios vs My Saved vs Counterpart Role Bundles */}
             <div className="flex flex-wrap items-center gap-2 p-1 bg-black/40 rounded-xl border border-white/5 text-xs font-bold w-fit">
@@ -765,7 +781,7 @@ export const LobbyManager: React.FC<LobbyManagerProps> = ({
                         const rDef = ROLE_DEFINITIONS[rId as RoleId];
                         return (
                           <option key={rId} value={rId} className="bg-[#141418] text-white">
-                            {rDef.affiliation === 'MAFIA' ? '🔴' : rDef.affiliation === 'INDEPENDENT' ? '🟡' : '🟢'} {rDef.nameKey.replace('role_', '')}
+                            {rDef.affiliation === 'MAFIA' ? '🔴' : rDef.affiliation === 'INDEPENDENT' ? '🟡' : '🟢'} {getLocalizedRoleName(rId as RoleId, language)}
                           </option>
                         );
                       })}

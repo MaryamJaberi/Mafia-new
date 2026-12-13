@@ -13,6 +13,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { GamePhase, Language, RoomState } from '../../types/mafia';
+import { DEFAULT_SCENARIOS } from '../../utils/scenarios';
 import { isRtlLanguage } from '../../utils/translations';
 import { soundEngine } from '../../utils/audioSynth';
 
@@ -47,6 +48,8 @@ export const GodCopilotBanner: React.FC<GodCopilotBannerProps> = ({
 
   const totalPlayers = room.players.length;
   const aliveCount = room.players.filter((p) => p.isAlive).length;
+  const activeScenario = DEFAULT_SCENARIOS.find((s) => s.id === room.scenarioId) || DEFAULT_SCENARIOS[0];
+  const recommendedSeats = activeScenario.recommendedPlayerCount || activeScenario.roles.length || 10;
   const rolesReady = Boolean(room.rolesDistributed || (totalPlayers > 0 && room.phase !== 'LOBBY' && room.phase !== 'SETUP'));
 
   const getStepInfo = (): CopilotStepInfo => {
@@ -88,10 +91,10 @@ export const GodCopilotBanner: React.FC<GodCopilotBannerProps> = ({
           tr: '"Herkes QR kodunu tarasın veya oda kodunu girerek koltuğuna otursun."',
         },
         ctaLabel: {
-          fa: 'چیدن سریع ۱۰ صندلی آماده',
-          en: 'Quick-Fill 10 Seats',
-          ar: 'تعبئة سريعة لـ ١٠ مقاعد',
-          tr: '10 Koltuğu Hızlı Doldur',
+          fa: `چیدن سریع ${recommendedSeats} صندلی آماده`,
+          en: `Quick-Fill ${recommendedSeats} Seats`,
+          ar: `تعبئة سريعة لـ ${recommendedSeats} مقاعد`,
+          tr: `${recommendedSeats} Koltuğu Hızlı Doldur`,
         },
         icon: 'users',
       };
@@ -204,14 +207,46 @@ export const GodCopilotBanner: React.FC<GodCopilotBannerProps> = ({
       };
     }
 
-    // INTRO_NIGHT or NIGHT
+    // INTRO_NIGHT — Mafia wakes up to recognize each other (no shots), then Dawn of Day 1
+    if (room.phase === 'INTRO_NIGHT') {
+      return {
+        stepIndex: 3,
+        badge: {
+          fa: 'شب معارفه • بدون شات',
+          en: 'Intro Night • No Kills',
+          ar: 'ليلة التعارف • بدون قتل',
+          tr: 'Tanışma Gecesi • Öldürme Yok',
+        },
+        title: {
+          fa: 'مافیا بیدار شوند و یکدیگر را بشناسند (امشب شلیکی نیست)',
+          en: 'Mafia wake up to recognize teammates (no night kills tonight)',
+          ar: 'تستيقظ المافيا للتعارف فقط (لا يوجد قتل هذه الليلة)',
+          tr: 'Mafya birbirini tanımak için uyanır (bu gece öldürme yok)',
+        },
+        sayAloud: {
+          fa: '«همه چشم‌ها بسته... مافیا چشم باز کنه و هم‌تیمی‌هاشو ببینه؛ حالا بخوابید — صبح روز اول!»',
+          en: '"Eyes closed... Mafia wake up silently to see your team; now sleep — Day 1 begins!"',
+          ar: '«الجميع يغمضون أعينهم... المافيا تتعارف بصمت ثم تنام — يبدأ اليوم الأول!»',
+          tr: '"Gözler kapalı... Mafya sessizce birbirini tanısın ve uyusun — 1. Gün başlıyor!"',
+        },
+        ctaLabel: {
+          fa: 'پایان شب معارفه و شروع روز ۱ ☀️',
+          en: 'End Intro Night → Start Day 1 ☀️',
+          ar: 'إنهاء ليلة التعارف ← بدء اليوم ١ ☀️',
+          tr: 'Tanışma Gecesini Bitir → 1. Gün ☀️',
+        },
+        icon: 'sun',
+      };
+    }
+
+    // Regular NIGHT
     return {
       stepIndex: 3,
       badge: {
-        fa: room.phase === 'INTRO_NIGHT' ? 'قدم ۴ از ۴ • شب معارفه' : `قدم ۴ از ۴ • شب ${room.dayNumber}`,
-        en: room.phase === 'INTRO_NIGHT' ? 'Step 4 of 4 • Intro Night' : `Step 4 of 4 • Night ${room.dayNumber}`,
-        ar: room.phase === 'INTRO_NIGHT' ? 'الخطوة ٤ من ٤ • ليلة التعارف' : `الخطوة ٤ من ٤ • الليلة ${room.dayNumber}`,
-        tr: room.phase === 'INTRO_NIGHT' ? 'Adım 4/4 • Tanışma Gecesi' : `Adım 4/4 • Gece ${room.dayNumber}`,
+        fa: `قدم ۴ از ۴ • شب ${room.dayNumber}`,
+        en: `Step 4 of 4 • Night ${room.dayNumber}`,
+        ar: `الخطوة ٤ من ٤ • الليلة ${room.dayNumber}`,
+        tr: `Adım 4/4 • Gece ${room.dayNumber}`,
       },
       title: {
         fa: 'شهر خوابیده! موتور شب را باز کن تا نقش‌ها را به ترتیب بیدار کنی',
@@ -249,7 +284,7 @@ export const GodCopilotBanner: React.FC<GodCopilotBannerProps> = ({
       onAddQuickBots();
       return;
     }
-    if ((room.phase === 'NIGHT' || room.phase === 'INTRO_NIGHT') && onOpenNightEngine) {
+    if (room.phase === 'NIGHT' && onOpenNightEngine) {
       onOpenNightEngine();
       return;
     }
@@ -282,18 +317,18 @@ export const GodCopilotBanner: React.FC<GodCopilotBannerProps> = ({
 
   return (
     <section
-      className="mafia-deco-frame p-4 sm:p-5 space-y-3.5"
+      className="mafia-deco-frame px-3.5 py-3 sm:px-5 sm:py-3.5 space-y-2.5"
       dir={isRtl ? 'rtl' : 'ltr'}
       aria-label="God Co-Pilot Assistant"
     >
-      {/* Top 4-Step Progress Strip */}
+      {/* Compact Header: Step Badge + Minimal 4-Step Progress */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-black bg-[var(--accent-brass-soft)] text-[var(--accent-brass)] border border-[var(--border-strong)]">
-          <Sparkles className="w-3.5 h-3.5" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-[var(--accent-brass-soft)] text-[var(--accent-brass)] border border-[var(--border-strong)]">
+          <Sparkles className="w-3 h-3" />
           <span>{info.badge[language] || info.badge.fa}</span>
         </span>
 
-        <div className="flex items-center gap-1.5 text-[11px] font-bold overflow-x-auto">
+        <div className="hidden sm:flex items-center gap-1 text-[10px] font-bold">
           {(stepsLabels[language] || stepsLabels.fa).map((label, idx) => (
             <span
               key={idx}
@@ -311,20 +346,20 @@ export const GodCopilotBanner: React.FC<GodCopilotBannerProps> = ({
         </div>
       </div>
 
-      {/* Main Co-Pilot Card Body: Clear Guidance + Spoken Cue + Single Primary CTA */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-2 flex-1 min-w-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[var(--accent-brass-soft)] border border-[var(--border-strong)] text-[var(--accent-brass)] flex items-center justify-center shrink-0">
+      {/* Main Co-Pilot Row: Clear Cue + Single Unmistakable CTA */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="space-y-1.5 flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl bg-[var(--accent-brass-soft)] border border-[var(--border-strong)] text-[var(--accent-brass)] flex items-center justify-center shrink-0">
               {renderIcon()}
             </div>
-            <h2 className="text-sm sm:text-base font-black text-[var(--text-primary)] leading-snug">
+            <h2 className="text-xs sm:text-sm font-black text-[var(--text-primary)] leading-snug">
               {info.title[language] || info.title.fa}
             </h2>
           </div>
 
-          <div className="flex items-start gap-2 px-3 py-2 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
-            <MessageCircle className="w-4 h-4 text-[var(--accent-brass)] shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[11px] sm:text-xs text-[var(--text-secondary)]">
+            <MessageCircle className="w-3.5 h-3.5 text-[var(--accent-brass)] shrink-0 mt-0.5" />
             <p className="leading-relaxed">
               <strong className="text-[var(--accent-brass)] me-1.5">
                 {language === 'en' ? 'Say aloud:' : language === 'ar' ? 'قل بصوت عالٍ:' : language === 'tr' ? 'Sesli söyle:' : 'الان به جمع بگو:'}
@@ -340,7 +375,7 @@ export const GodCopilotBanner: React.FC<GodCopilotBannerProps> = ({
             <button
               type="button"
               onClick={handleCtaClick}
-              className="mafia-brass-btn px-5 py-3 text-xs sm:text-sm flex items-center gap-2 cursor-pointer w-full sm:w-auto justify-center"
+              className="mafia-brass-btn px-4 py-2.5 text-xs sm:text-sm flex items-center gap-2 cursor-pointer w-full sm:w-auto justify-center"
             >
               <UserPlus className="w-4 h-4" />
               <span>{info.ctaLabel[language] || info.ctaLabel.fa}</span>
@@ -350,7 +385,7 @@ export const GodCopilotBanner: React.FC<GodCopilotBannerProps> = ({
             <button
               type="button"
               onClick={handleCtaClick}
-              className="mafia-brass-btn px-5 py-3 text-xs sm:text-sm flex items-center gap-2 cursor-pointer w-full sm:w-auto justify-center"
+              className="mafia-brass-btn px-4 py-2.5 text-xs sm:text-sm flex items-center gap-2 cursor-pointer w-full sm:w-auto justify-center"
             >
               <span>{info.ctaLabel[language] || info.ctaLabel.fa}</span>
               <Arrow className="w-4 h-4" />

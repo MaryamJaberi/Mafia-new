@@ -87,8 +87,9 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
   const activeLang = language || 'fa';
   const t = translations[activeLang] || translations.fa;
   const isRtl = isRtlLanguage(activeLang);
-  const [activeTab, setActiveTab] = useState<'GOD_TABLE' | 'PHASES' | 'PLAYERS' | 'LOBBY' | 'MATRIX' | 'CHRONICLE'>('GOD_TABLE');
-  const [matrixSubTab, setMatrixSubTab] = useState<'MATRIX' | 'GRAPH' | 'COMPARE' | 'PATTERNS'>('MATRIX');
+  const [activeTab, setActiveTab] = useState<'GOD_TABLE' | 'LOBBY' | 'PHASES' | 'REPORTS'>('GOD_TABLE');
+  const [reportSubTab, setReportSubTab] = useState<'CHRONICLE' | 'PLAYERS' | 'MATRIX' | 'GRAPH' | 'COMPARE' | 'PATTERNS'>('CHRONICLE');
+  const [openVotingNonce, setOpenVotingNonce] = useState(0);
   const [isNightModalOpen, setIsNightModalOpen] = useState(false);
   const [isChronicleModalOpen, setIsChronicleModalOpen] = useState(false);
   const [isRoleGuideOpen, setIsRoleGuideOpen] = useState(false);
@@ -102,7 +103,7 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
   const [showGuidance, setShowGuidance] = useState<boolean>(false);
 
   const handleCopyRoomLink = () => {
-    const url = `${window.location.origin}/?room=${room.roomId}`;
+    const url = `${window.location.origin}${window.location.pathname}?join=${room.roomId}&token=${room.joinToken}`;
     navigator.clipboard.writeText(url);
     setCopiedInvite(true);
     soundEngine.playTick();
@@ -232,7 +233,11 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
         }}
         onAddQuickBots={onAddTestBots}
         onOpenNightEngine={() => setIsNightModalOpen(true)}
-        onOpenVoting={() => onSetPhase('DAY_VOTING', room.dayNumber)}
+        onOpenVoting={() => {
+          onSetPhase('DAY_VOTING', room.dayNumber);
+          setActiveTab('GOD_TABLE');
+          setOpenVotingNonce(n => n + 1);
+        }}
       />
 
       {/* Victory Announcement Banner if game over condition reached */}
@@ -274,7 +279,7 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
         </div>
       )}
 
-      {/* Primary Top Tab Navigation for Host (Sticky at top) */}
+      {/* Primary Top Tab Navigation for Host — Minimalist 4-Tab Bar */}
       <div className="sticky top-12 sm:top-14 z-30 bg-[#090b11]/90 backdrop-blur-xl py-2 px-2 border-y border-white/[0.08] shadow-xl space-y-2">
         <div className="flex items-center justify-between gap-2 overflow-x-auto scrollbar-none pb-0.5">
           <div className="flex items-center gap-1 shrink-0 p-1 bg-black/40 border border-white/5 rounded-2xl">
@@ -290,37 +295,7 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
               }`}
             >
               <Crown className="w-3.5 h-3.5 shrink-0" />
-              <span>{t.tabHostTable || 'میز گرداننده'}</span>
-            </button>
-
-            <button
-              onClick={() => {
-                soundEngine.playTick();
-                setActiveTab('PHASES');
-              }}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'PHASES'
-                  ? 'bg-amber-500 text-black shadow-sm font-black'
-                  : 'text-slate-400 hover:text-white hover:bg-white/5'
-              }`}
-            >
-              <Clock className="w-3.5 h-3.5 shrink-0" />
-              <span>{t.tabPhasesTimer || 'کنترل فازها و تایمر'}</span>
-            </button>
-
-            <button
-              onClick={() => {
-                soundEngine.playTick();
-                setActiveTab('PLAYERS');
-              }}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'PLAYERS'
-                  ? 'bg-amber-500 text-black shadow-sm font-black'
-                  : 'text-slate-400 hover:text-white hover:bg-white/5'
-              }`}
-            >
-              <Users className="w-3.5 h-3.5 shrink-0" />
-              <span>{t.tabPlayerManager || 'مدیریت بازیکنان'} ({room.players.length})</span>
+              <span>{activeLang === 'en' ? 'Table' : 'میز بازی'}</span>
             </button>
 
             <button
@@ -341,36 +316,47 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
             <button
               onClick={() => {
                 soundEngine.playTick();
-                setActiveTab('MATRIX');
+                setActiveTab('PHASES');
               }}
               className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'MATRIX'
+                activeTab === 'PHASES'
                   ? 'bg-amber-500 text-black shadow-sm font-black'
                   : 'text-slate-400 hover:text-white hover:bg-white/5'
               }`}
             >
-              <Table className="w-3.5 h-3.5 shrink-0" />
-              <span>{t.tabMatrixAnalytics || 'ماتریس و تحلیل'}</span>
+              <Clock className="w-3.5 h-3.5 shrink-0" />
+              <span>{activeLang === 'en' ? 'Phases & Timer' : 'فازها و تایمر'}</span>
             </button>
 
             <button
               onClick={() => {
                 soundEngine.playTick();
-                setActiveTab('CHRONICLE');
+                setActiveTab('REPORTS');
               }}
               className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'CHRONICLE'
+                activeTab === 'REPORTS'
                   ? 'bg-amber-500 text-black shadow-sm font-black'
                   : 'text-slate-400 hover:text-white hover:bg-white/5'
               }`}
             >
-              <Vote className="w-3.5 h-3.5 shrink-0" />
-              <span>{t.tabChronicleVotes || 'وقایع‌نامه و آرا'}</span>
+              <Table className="w-3.5 h-3.5 shrink-0" />
+              <span>{activeLang === 'en' ? 'Reports & Analysis' : 'گزارش و تحلیل'}</span>
             </button>
           </div>
 
-          {/* Single Consolidated Guide & Knowledge Base Button */}
+          {/* Quick Role Clash Matrix + Role Guide */}
           <div className="flex items-center gap-1.5 shrink-0 pr-1">
+            <button
+              onClick={() => {
+                soundEngine.playTick();
+                setIsMatrixModalOpen(true);
+              }}
+              className="px-2.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-slate-200 bg-white/5 hover:bg-white/10 border border-white/10 transition-all cursor-pointer flex items-center gap-1.5"
+              title={activeLang === 'en' ? 'Role Clash Matrix' : 'جدول تقاطع نقش‌ها'}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              <span className="hidden sm:inline">{activeLang === 'en' ? 'Clash Matrix' : 'تقاطع نقش‌ها'}</span>
+            </button>
             <button
               onClick={() => {
                 soundEngine.playTick();
@@ -385,40 +371,56 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
           </div>
         </div>
 
-        {/* Sub-Tabs for MATRIX section */}
-        {activeTab === 'MATRIX' && (
-          <div className="flex items-center gap-1 pt-1 border-t border-white/5 overflow-x-auto">
+        {/* Sub-Tabs for REPORTS section */}
+        {activeTab === 'REPORTS' && (
+          <div className="flex items-center gap-1 pt-1 border-t border-white/5 overflow-x-auto scrollbar-none">
             <button
-              onClick={() => setMatrixSubTab('MATRIX')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                matrixSubTab === 'MATRIX' ? 'bg-white/20 text-white font-black' : 'text-slate-400 hover:text-white'
+              onClick={() => setReportSubTab('CHRONICLE')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                reportSubTab === 'CHRONICLE' ? 'bg-amber-500/20 text-amber-300 font-black' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              {t.tabChronicleVotes || 'وقایع‌نامه و آرا'}
+            </button>
+            <button
+              onClick={() => setReportSubTab('PLAYERS')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                reportSubTab === 'PLAYERS' ? 'bg-amber-500/20 text-amber-300 font-black' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              {t.tabPlayerManager || 'لیست بازیکنان'} ({room.players.length})
+            </button>
+            <button
+              onClick={() => setReportSubTab('MATRIX')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                reportSubTab === 'MATRIX' ? 'bg-amber-500/20 text-amber-300 font-black' : 'text-slate-400 hover:text-white'
               }`}
             >
               {t.accusationMatrixTab || 'ماتریس اتهامات'}
             </button>
             <button
-              onClick={() => setMatrixSubTab('GRAPH')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                matrixSubTab === 'GRAPH' ? 'bg-white/20 text-white font-black' : 'text-slate-400 hover:text-white'
+              onClick={() => setReportSubTab('GRAPH')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                reportSubTab === 'GRAPH' ? 'bg-amber-500/20 text-amber-300 font-black' : 'text-slate-400 hover:text-white'
               }`}
             >
-              {t.interactionGraphTab || 'گراف شبکه تعاملات'}
+              {t.interactionGraphTab || 'گراف تعاملات'}
             </button>
             <button
-              onClick={() => setMatrixSubTab('COMPARE')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                matrixSubTab === 'COMPARE' ? 'bg-white/20 text-white font-black' : 'text-slate-400 hover:text-white'
+              onClick={() => setReportSubTab('COMPARE')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                reportSubTab === 'COMPARE' ? 'bg-amber-500/20 text-amber-300 font-black' : 'text-slate-400 hover:text-white'
               }`}
             >
               {t.playerComparisonTab || 'مقایسه بازیکنان'}
             </button>
             <button
-              onClick={() => setMatrixSubTab('PATTERNS')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                matrixSubTab === 'PATTERNS' ? 'bg-white/20 text-white font-black' : 'text-slate-400 hover:text-white'
+              onClick={() => setReportSubTab('PATTERNS')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                reportSubTab === 'PATTERNS' ? 'bg-amber-500/20 text-amber-300 font-black' : 'text-slate-400 hover:text-white'
               }`}
             >
-              {t.patternAnalysisTab || 'تحلیل الگوها و سوءظن'}
+              {t.patternAnalysisTab || 'تحلیل الگوها'}
             </button>
           </div>
         )}
@@ -439,14 +441,11 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
             onNextPhase={() => {
               if (room.phase === 'LOBBY') {
                 onStartGame();
-              } else if (room.phase === 'DAY_DISCUSSION') {
-                onSetPhase('DAY_VOTING');
-              } else if (room.phase === 'DAY_VOTING' || room.phase === 'DAY_DEFENSE') {
-                onSetPhase('NIGHT');
-              } else if (room.phase === 'NIGHT') {
-                onSetPhase('DAY_DISCUSSION', (room.dayNumber || 1) + 1);
+              } else {
+                handleAdvancePhase();
               }
             }}
+            openVotingNonce={openVotingNonce}
             onOpenDailyChronicle={() => setIsChronicleModalOpen(true)}
             onOpenNightEngine={() => setIsNightModalOpen(true)}
             onOpenRoleGuide={() => setIsRoleGuideOpen(true)}
@@ -562,22 +561,7 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
         </div>
       )}
 
-      {/* TAB 3: PLAYERS (مدیریت بازیکنان) */}
-      {activeTab === 'PLAYERS' && (
-        <PlayerGrid
-          room={room}
-          onKillPlayer={onKillPlayer}
-          onRevivePlayer={onRevivePlayer}
-          onKickPlayer={onKickPlayer}
-          onRenamePlayer={onRenamePlayer}
-          onChangeRole={onChangeRole}
-          onSendToDefense={onSendToDefense}
-          onAccuseOnBehalf={onAddAccusation}
-          language={language}
-        />
-      )}
-
-      {/* TAB 4: LOBBY (لابی، سناریو و تنظیمات کارت‌ها) */}
+      {/* TAB 3: LOBBY (لابی، سناریو و تنظیمات کارت‌ها) */}
       {activeTab === 'LOBBY' && (
         <LobbyManager
           room={room}
@@ -594,10 +578,24 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
         />
       )}
 
-      {/* TAB 5: MATRIX (ماتریس و تحلیل‌های تحلیلی) */}
-      {activeTab === 'MATRIX' && (
+      {/* TAB 4: REPORTS (گزارش، لیست بازیکنان، وقایع‌نامه و تحلیل) */}
+      {activeTab === 'REPORTS' && (
         <div className="space-y-4">
-          {matrixSubTab === 'MATRIX' && (
+          {reportSubTab === 'PLAYERS' && (
+            <PlayerGrid
+              room={room}
+              onKillPlayer={onKillPlayer}
+              onRevivePlayer={onRevivePlayer}
+              onKickPlayer={onKickPlayer}
+              onRenamePlayer={onRenamePlayer}
+              onChangeRole={onChangeRole}
+              onSendToDefense={onSendToDefense}
+              onAccuseOnBehalf={onAddAccusation}
+              language={language}
+            />
+          )}
+
+          {reportSubTab === 'MATRIX' && (
             <AccusationMatrixView
               players={room.players}
               accusations={room.accusations}
@@ -606,7 +604,7 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
             />
           )}
 
-          {matrixSubTab === 'GRAPH' && (
+          {reportSubTab === 'GRAPH' && (
             <AccusationGraphView
               players={room.players}
               accusations={room.accusations}
@@ -615,7 +613,7 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
             />
           )}
 
-          {matrixSubTab === 'COMPARE' && (
+          {reportSubTab === 'COMPARE' && (
             <AccusationComparison
               players={room.players}
               accusations={room.accusations}
@@ -623,39 +621,38 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
             />
           )}
 
-          {matrixSubTab === 'PATTERNS' && (
+          {reportSubTab === 'PATTERNS' && (
             <AccusationPatternAnalysisView
               players={room.players}
               accusations={room.accusations}
               language={language}
             />
           )}
-        </div>
-      )}
 
-      {/* TAB 6: CHRONICLE (وقایع‌نامه و آرا) */}
-      {activeTab === 'CHRONICLE' && (
-        <div className="space-y-6">
-          <div className="flex items-center justify-between bg-[#121218] border border-white/10 rounded-2xl p-4">
-            <div>
-              <h3 className="font-bold text-white text-sm">{t.officialDailyChronicle || 'وقایع‌نامه رسمی روزانه'}</h3>
-              <p className="text-xs text-slate-400">{t.chronicleDesc || 'ثبت اخبار، اعلام کشته‌شدگان و رویدادهای شب'}</p>
+          {reportSubTab === 'CHRONICLE' && (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between bg-[#121218] border border-white/10 rounded-2xl p-4">
+                <div>
+                  <h3 className="font-bold text-white text-sm">{t.officialDailyChronicle || 'وقایع‌نامه رسمی روزانه'}</h3>
+                  <p className="text-xs text-slate-400">{t.chronicleDesc || 'ثبت اخبار، اعلام کشته‌شدگان و رویدادهای شب'}</p>
+                </div>
+                <button
+                  onClick={() => setIsChronicleModalOpen(true)}
+                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs cursor-pointer shadow-md shadow-amber-500/20"
+                >
+                  {t.editPublishChronicle || 'ویرایش و انتشار وقایع‌نامه 📝'}
+                </button>
+              </div>
+
+              <VotingManager
+                room={room}
+                onEliminatePlayer={onEliminatePlayer}
+                onClearDefense={onClearDefense}
+                onResolveTie={onResolveTie}
+                language={language}
+              />
             </div>
-            <button
-              onClick={() => setIsChronicleModalOpen(true)}
-              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs cursor-pointer shadow-md shadow-amber-500/20"
-            >
-              {t.editPublishChronicle || 'ویرایش و انتشار وقایع‌نامه 📝'}
-            </button>
-          </div>
-
-          <VotingManager
-            room={room}
-            onEliminatePlayer={onEliminatePlayer}
-            onClearDefense={onClearDefense}
-            onResolveTie={onResolveTie}
-            language={language}
-          />
+          )}
         </div>
       )}
 

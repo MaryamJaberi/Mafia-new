@@ -37,6 +37,7 @@ interface GodTableViewProps {
   onSendToDefense: (playerId: string) => void;
   onAccuseOnBehalf: (accuserId: string, targetId: string) => void;
   onNextPhase: () => void;
+  openVotingNonce?: number;
   onOpenDailyChronicle: () => void;
   onOpenNightEngine: () => void;
   onOpenRoleGuide?: (roleId?: RoleId) => void;
@@ -154,6 +155,7 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
   onSendToDefense,
   onAccuseOnBehalf,
   onNextPhase,
+  openVotingNonce,
   onOpenDailyChronicle,
   onOpenNightEngine,
   onOpenRoleGuide,
@@ -174,7 +176,15 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
   const [showRoleSelect, setShowRoleSelect] = useState(false);
   const [isDeckBuilderOpen, setIsDeckBuilderOpen] = useState(false);
   const [isVotingModalOpen, setIsVotingModalOpen] = useState(false);
+  const [showMoreTools, setShowMoreTools] = useState(false);
   const [showShuffleConfirmModal, setShowShuffleConfirmModal] = useState(false);
+
+  // Open voting modal immediately when triggered from GodCoPilotBanner
+  useEffect(() => {
+    if (openVotingNonce && openVotingNonce > 0) {
+      setIsVotingModalOpen(true);
+    }
+  }, [openVotingNonce]);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [confirmKickId, setConfirmKickId] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -289,14 +299,14 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
   const bottomSlots = seatSlots.slice(topCount + rightCount, topCount + rightCount + bottomCount).reverse();
   const leftSlots = seatSlots.slice(topCount + rightCount + bottomCount, total).reverse();
 
-  const isNight = room.phase === 'NIGHT';
+  const isNight = room.phase === 'NIGHT' || room.phase === 'INTRO_NIGHT';
   const isDay = !isNight;
   const livingCitizens = room.players.filter(p => p.isAlive && (ROLE_DEFINITIONS[p.role]?.affiliation === 'CITIZEN' || p.customRoleAffiliation === 'CITIZEN'));
   const livingMafia = room.players.filter(p => p.isAlive && (ROLE_DEFINITIONS[p.role]?.affiliation === 'MAFIA' || p.customRoleAffiliation === 'MAFIA'));
 
-  // Copy Room Link
+  // Copy Room Link (GitHub Pages & token-aware!)
   const handleCopyInvite = () => {
-    const url = `${window.location.origin}/?room=${room.roomId}`;
+    const url = `${window.location.origin}${window.location.pathname}?join=${room.roomId}&token=${room.joinToken}`;
     navigator.clipboard.writeText(url);
     setCopiedLink(true);
     soundEngine.playTick();
@@ -685,29 +695,10 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
             </button>
           </div>
 
-          {/* Deck Builder */}
-          <button
-            onClick={() => setIsDeckBuilderOpen(true)}
-            className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
-          >
-            <Layers className="w-3.5 h-3.5" />
-            <span>{t.deckLayoutBtn || (isEn ? "Deck" : "دک")}</span>
-          </button>
-
-          {/* Shuffle Table */}
-          <button
-            onClick={() => setShowShuffleConfirmModal(true)}
-            className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-slate-200 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
-            title={t.shuffleSeats || (isEn ? "Shuffle Seats" : "شافل")}
-          >
-            <Shuffle className="w-3.5 h-3.5 text-cyan-400" />
-            <span>{t.shuffleTableBtn || (isEn ? "Shuffle" : "شافل")}</span>
-          </button>
-
           {/* Deal Roles */}
           <button
             onClick={handleDealRoles}
-            className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-slate-200 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
+            className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
             <span>{t.dealRolesBtn || (isEn ? "Deal Roles" : "پخش نقش‌ها")}</span>
@@ -722,47 +713,73 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
             <span>{t.votingSessionBtn || (isEn ? "Voting" : "رأی‌گیری")}</span>
           </button>
 
-          {/* Stadium vs Grid View Mode Toggle */}
-          <div className="flex items-center bg-black/40 border border-white/10 rounded-xl p-0.5">
+          {/* Compact More Tools Popover (Deck, Shuffle, View Mode, Delete Match) */}
+          <div className="relative">
             <button
-              onClick={() => setLayoutMode('STADIUM')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                layoutMode === 'STADIUM'
-                  ? 'bg-amber-500 text-black font-black'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-              title={t.stadiumViewBtn || (isEn ? "Stadium View" : "استادیوم")}
-            >
-              {t.stadiumViewBtn || (isEn ? "Stadium" : "استادیوم")}
-            </button>
-            <button
-              onClick={() => setLayoutMode('GRID')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                layoutMode === 'GRID'
-                  ? 'bg-amber-500 text-black font-black'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-              title={t.seatsViewBtn || (isEn ? "Grid View" : "صندلی‌ها")}
-            >
-              {t.seatsViewBtn || (isEn ? "Grid" : "شبکه")} ({total})
-            </button>
-          </div>
-
-          {/* Terminate / Delete Running Game Button */}
-          {onDeleteGame && (
-            <button
-              id="btn-god-table-delete-match"
+              type="button"
               onClick={() => {
                 soundEngine.playTick();
-                setShowDeleteModal(true);
+                setShowMoreTools(prev => !prev);
               }}
-              className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-950/40 hover:bg-rose-900/60 border border-rose-500/40 text-rose-300 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
-              title={isEn ? "Terminate & Delete Match" : "ابطال و حذف مسابقه در حال اجرا"}
+              className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-slate-200 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
             >
-              <Trash2 className="w-3.5 h-3.5 text-rose-400" />
-              <span className="hidden sm:inline">{isEn ? "Delete Match" : "حذف مسابقه"}</span>
+              <Layers className="w-3.5 h-3.5 text-amber-400" />
+              <span>{isEn ? 'More ▾' : 'ابزارها ▾'}</span>
             </button>
-          )}
+
+            {showMoreTools && (
+              <div className={`absolute top-full mt-2 w-52 bg-[#121624] border border-amber-500/30 rounded-2xl p-1.5 shadow-2xl z-40 space-y-1 ${isRtl ? 'left-0' : 'right-0'}`}>
+                <button
+                  onClick={() => {
+                    setShowMoreTools(false);
+                    setIsDeckBuilderOpen(true);
+                  }}
+                  className="w-full px-3 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
+                >
+                  <Layers className="w-3.5 h-3.5 text-amber-400" />
+                  <span>{t.deckLayoutBtn || (isEn ? "Edit Role Deck" : "ویرایش دک کارت‌ها")}</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setShowMoreTools(false);
+                    setShowShuffleConfirmModal(true);
+                  }}
+                  className="w-full px-3 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
+                >
+                  <Shuffle className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>{t.shuffleSeats || (isEn ? "Shuffle Seats" : "بُر زدن صندلی‌ها")}</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setShowMoreTools(false);
+                    setLayoutMode(layoutMode === 'STADIUM' ? 'GRID' : 'STADIUM');
+                  }}
+                  className="w-full px-3 py-2 rounded-xl text-xs font-bold text-slate-200 hover:bg-white/10 flex items-center gap-2 cursor-pointer"
+                >
+                  <Users className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>
+                    {layoutMode === 'STADIUM'
+                      ? (isEn ? `Switch to Grid (${total})` : `نمای شبکه‌ای (${total})`)
+                      : (isEn ? 'Switch to Stadium' : 'نمای میز استادیوم')}
+                  </span>
+                </button>
+                {onDeleteGame && (
+                  <button
+                    id="btn-god-table-delete-match"
+                    onClick={() => {
+                      setShowMoreTools(false);
+                      soundEngine.playTick();
+                      setShowDeleteModal(true);
+                    }}
+                    className="w-full px-3 py-2 rounded-xl text-xs font-bold text-rose-300 hover:bg-rose-500/15 flex items-center gap-2 cursor-pointer border-t border-white/10 mt-1 pt-2"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                    <span>{isEn ? "Delete Match" : "ابطال و حذف مسابقه"}</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
       </div>
@@ -905,10 +922,20 @@ export const GodTableView: React.FC<GodTableViewProps> = ({
                     <Crown className="w-5 h-5 text-amber-400 animate-pulse" />
                     <span>{t.gameSetupTable || (isEn ? "Match Setup" : "آماده‌سازی مسابقه")}</span>
                   </div>
+                ) : room.phase === 'INTRO_NIGHT' ? (
+                  <div className="flex items-center gap-2 text-indigo-300 font-extrabold text-base sm:text-xl">
+                    <Moon className="w-5 h-5 text-indigo-400 animate-pulse" />
+                    <span>{isEn ? "Intro Night" : "شب معارفه"}</span>
+                  </div>
                 ) : isNight ? (
                   <div className="flex items-center gap-2 text-indigo-300 font-extrabold text-base sm:text-xl">
                     <Moon className="w-5 h-5 text-indigo-400 animate-pulse" />
                     <span>{t.nightNumber} {room.dayNumber}</span>
+                  </div>
+                ) : room.phase === 'INTRO_DAY' ? (
+                  <div className="flex items-center gap-2 text-amber-300 font-extrabold text-base sm:text-xl">
+                    <Sun className="w-5 h-5 text-amber-400 animate-spin-slow" />
+                    <span>{isEn ? "Intro Day" : "روز معارفه"}</span>
                   </div>
                 ) : (
                   <div className="flex items-center gap-2 text-amber-300 font-extrabold text-base sm:text-xl">

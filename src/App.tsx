@@ -460,6 +460,7 @@ export default function App() {
     // Human-readable live toast feedback for key host milestones
     const isEnLang = language === 'en';
     const feedbackMap: Record<string, string> = {
+      START_GAME: isEnLang ? 'Match started — Intro Day is live!' : 'بازی آغاز شد — روز معارفه شروع شد!',
       DEAL_ROLES: isEnLang ? 'Secret roles dealt to all players!' : 'نقش‌های محرمانه بین همه بازیکنان پخش شد!',
       DISTRIBUTE_ROLES: isEnLang ? 'Secret roles dealt to all players!' : 'نقش‌های محرمانه بین همه بازیکنان پخش شد!',
       RESOLVE_NIGHT: isEnLang ? 'Night resolved — Morning has dawned!' : 'نتایج شب اعمال شد — صبح جدید آغاز شد!',
@@ -467,7 +468,16 @@ export default function App() {
       SHUFFLE_TABLE: isEnLang ? 'Table seats shuffled.' : 'صندلی‌های میز بُر خوردند.',
       RECORD_FOUL: isEnLang ? 'Foul recorded for player.' : 'تخلف بازیکن ثبت شد.',
       UPDATE_HOUSE_RULES: isEnLang ? 'House rules saved.' : 'قوانین توافقی میز ذخیره شد.',
+      UPDATE_SCENARIO: isEnLang ? 'Scenario & roles updated.' : 'سناریو و ترکیب نقش‌ها به‌روزرسانی شد.',
+      LOCK_LOBBY: payload?.locked
+        ? (isEnLang ? 'Lobby locked — no new joins.' : 'لابی قفل شد — ورود جدید بسته است.')
+        : (isEnLang ? 'Lobby unlocked for players.' : 'قفل لابی باز شد.'),
       ADD_SINGLE_PLAYER: isEnLang ? 'Player seated at the table.' : 'بازیکن جدید روی صندلی نشست.',
+      KICK_PLAYER: isEnLang ? 'Player removed from room.' : 'بازیکن از اتاق خارج شد.',
+      RENAME_PLAYER: isEnLang ? 'Player name updated.' : 'نام بازیکن ویرایش شد.',
+      CHANGE_ROLE: isEnLang ? 'Player role updated.' : 'نقش بازیکن تغییر کرد.',
+      SET_DECK: isEnLang ? 'Custom role deck applied.' : 'ترکیب جدید کارت‌ها روی میز اعمال شد.',
+      KILL_PLAYER: isEnLang ? 'Player marked eliminated.' : 'خروج بازیکن ثبت شد.',
       ELIMINATE_PLAYER: isEnLang ? 'Player eliminated from the city.' : 'خروج بازیکن ثبت شد.',
       REVIVE_PLAYER: isEnLang ? 'Player returned to the game.' : 'بازیکن به بازی برگشت.',
     };
@@ -485,7 +495,39 @@ export default function App() {
           copy.phase = (payload.phase as GamePhase) || copy.phase;
           if (typeof payload.dayNumber === 'number') copy.dayNumber = payload.dayNumber;
         } else if (actionType === 'START_GAME') {
+          const activeSc = DEFAULT_SCENARIOS.find(s => s.id === copy.scenarioId) || DEFAULT_SCENARIOS[0];
+          const minSeats = activeSc.recommendedPlayerCount || activeSc.roles.length || 6;
+          if (copy.players.length < minSeats) {
+            const needed = minSeats - copy.players.length;
+            const startIdx = copy.players.length;
+            for (let i = 0; i < needed; i++) {
+              const seatNo = startIdx + i + 1;
+              copy.players.push({
+                id: `placeholder_${Date.now()}_${seatNo}_${Math.random().toString(36).slice(2, 5)}`,
+                name: `${isEnLang ? 'Player' : 'بازیکن'} ${seatNo}`,
+                avatar: '🕵️‍♂️',
+                role: 'CITIZEN_SIMPLE',
+                isAlive: true,
+                isConnected: true,
+                isReady: true,
+                isHost: false,
+                isBot: true,
+                joinedAt: Date.now(),
+                seatNumber: seatNo,
+                fouls: 0,
+                roleRevealedAndConfirmed: false,
+              });
+            }
+            const balanced = balanceScenarioRoles(activeSc.roles, copy.players.length, activeSc.id);
+            const shuffledRoles = [...balanced].sort(() => Math.random() - 0.5);
+            copy.players = copy.players.map((p, idx) => ({
+              ...p,
+              role: shuffledRoles[idx] || 'CITIZEN_SIMPLE',
+            }));
+            copy.rolesDistributed = true;
+          }
           copy.phase = 'INTRO_DAY';
+          copy.dayNumber = 1;
           copy.gameStartedAt = Date.now();
           copy.players = copy.players.map((p) => {
             const def = ROLE_DEFINITIONS[p.role as string];
@@ -842,29 +884,79 @@ export default function App() {
     }
   };
 
-  // Add 10 quick simulated bots for testing
+  // Auto-fill seats for the active scenario's exact player count (works both online & on static GitHub Pages)
   const handleAddTestBots = async () => {
     if (!room) return;
-    try {
-      const res = await fetch(`/api/rooms/${room.roomId}/bots`, {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify({ count: 10 })
-      });
-      const contentType = res.headers.get('content-type') || '';
-      if (res.ok && contentType.includes('application/json')) {
-        const data = await res.json();
-        if (data && data.room) {
-          setRoom(data.room);
-          soundEngine.playGong();
+    const activeSc = DEFAULT_SCENARIOS.find(s => s.id === room.scenarioId) || DEFAULT_SCENARIOS[0];
+    const targetCount = Math.max(activeSc.recommendedPlayerCount || activeSc.roles.length || 10, 6);
+    const isEnLang = language === 'en';
+    let appliedOnServer = false;
+
+    if (import.meta.env.VITE_STATIC_HOSTING !== 'true') {
+      try {
+        const res = await fetch(`/api/rooms/${room.roomId}/bots`, {
+          method: 'POST',
+          headers: { 
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({ count: targetCount })
+        });
+        const contentType = res.headers.get('content-type') || '';
+        if (res.ok && contentType.includes('application/json')) {
+          const data = await res.json();
+          if (data && data.room) {
+            setRoom(data.room);
+            soundEngine.playGong();
+            appliedOnServer = true;
+          }
         }
+      } catch (err) {
+        console.warn('Backend bot fill unavailable, filling seats locally:', err);
       }
-    } catch (err) {
-      console.error('Failed to add test bots:', err);
     }
+
+    if (!appliedOnServer) {
+      setRoom(prev => {
+        if (!prev) return null;
+        const copy: RoomState = JSON.parse(JSON.stringify(prev));
+        const needed = Math.max(0, targetCount - copy.players.length);
+        const startIdx = copy.players.length;
+        const avatars = ['🕵️‍♂️', '🎭', '🦊', '🦉', '🐺', '🎩', '🕶️', '🦅', '🦁', '♟️', '🗡️', '🛡️'];
+        for (let i = 0; i < needed; i++) {
+          const seatNo = startIdx + i + 1;
+          copy.players.push({
+            id: `seat_${Date.now()}_${seatNo}_${Math.random().toString(36).slice(2, 5)}`,
+            name: `${isEnLang ? 'Player' : 'بازیکن'} ${seatNo}`,
+            avatar: avatars[(seatNo - 1) % avatars.length],
+            role: 'CITIZEN_SIMPLE',
+            isAlive: true,
+            isConnected: true,
+            isReady: true,
+            isHost: false,
+            isBot: true,
+            joinedAt: Date.now(),
+            seatNumber: seatNo,
+            fouls: 0,
+            roleRevealedAndConfirmed: false,
+          });
+        }
+        const balanced = balanceScenarioRoles(activeSc.roles, copy.players.length, activeSc.id);
+        const shuffled = [...balanced].sort(() => Math.random() - 0.5);
+        copy.players = copy.players.map((p, idx) => ({
+          ...p,
+          role: shuffled[idx] || 'CITIZEN_SIMPLE',
+        }));
+        return copy;
+      });
+      soundEngine.playGong();
+    }
+
+    showToast(
+      isEnLang
+        ? `${targetCount} seats filled with balanced roles!`
+        : `${targetCount} صندلی با نقش‌های بالانس‌شده چیده شد!`
+    );
   };
 
   // Current Player entity for player mode
