@@ -149,7 +149,9 @@ export const SecretRoleCardModal: React.FC<SecretRoleCardModalProps> = ({
                   <span className="text-2xl">{player.avatar}</span>
                   <div>
                     <div className="text-xs font-bold text-zinc-300">{player.name}</div>
-                    <div className="text-[10px] text-zinc-400">صندلی شماره {player.seatNumber || 1}</div>
+                    <div className="text-[10px] text-zinc-400">
+                      {isEn ? `Seat #${player.seatNumber || 1}` : `صندلی شماره ${player.seatNumber || 1}`}
+                    </div>
                   </div>
                 </div>
                 
@@ -170,30 +172,34 @@ export const SecretRoleCardModal: React.FC<SecretRoleCardModalProps> = ({
               </div>
 
               {/* Point 2 & 3: نکات نقش و پیشنهاد بازی */}
-              <div className="p-3.5 rounded-2xl bg-black/50 border border-zinc-800 text-xs space-y-2 text-right">
+              <div className="p-3.5 rounded-2xl bg-black/50 border border-zinc-800 text-xs space-y-2 text-start">
                 <div className="font-black text-amber-300 flex items-center gap-1.5 text-[11px]">
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>نکات نقش و پیشنهاد بازی (Tactical Strategy):</span>
+                  <span>{isEn ? 'Tactical Strategy & Tips:' : 'نکات نقش و پیشنهاد بازی:'}</span>
                 </div>
                 <div className="text-[11px] text-zinc-300 space-y-1 leading-relaxed">
                   {roleInfo.localizedActs && roleInfo.localizedActs.length > 0 ? (
                     roleInfo.localizedActs.map((act, i) => (
                       <div key={i}>
-                        <strong className="text-white ml-1">• {act.title}:</strong>
+                        <strong className="text-white me-1">• {act.title}:</strong>
                         <span>{act.description}</span>
                       </div>
                     ))
                   ) : (
-                    <div>• در فاز روز به تارگت‌های بدون استدلال دقت کنید و رأی‌های خود را هماهنگ سازید.</div>
+                    <div>
+                      {isEn
+                        ? '• Watch for unsubstantiated accusations during the day and coordinate votes carefully.'
+                        : '• در فاز روز به تارگت‌های بدون استدلال دقت کنید و رأی‌های خود را هماهنگ سازید.'}
+                    </div>
                   )}
                 </div>
               </div>
 
               {/* Point 4: قوانین همان نقش */}
-              <div className="p-3 rounded-2xl bg-black/50 border border-zinc-800 text-xs space-y-1.5 text-right">
+              <div className="p-3 rounded-2xl bg-black/50 border border-zinc-800 text-xs space-y-1.5 text-start">
                 <div className="font-black text-sky-300 flex items-center gap-1.5 text-[11px]">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>قوانین اختصاصی این نقش:</span>
+                  <span>{isEn ? 'Role-Specific Rules:' : 'قوانین اختصاصی این نقش:'}</span>
                 </div>
                 <div className="text-[11px] text-zinc-300 space-y-1 leading-relaxed">
                   {roleInfo.localizedExceptions && roleInfo.localizedExceptions.length > 0 ? (
@@ -201,17 +207,21 @@ export const SecretRoleCardModal: React.FC<SecretRoleCardModalProps> = ({
                       <div key={i}>• {ex}</div>
                     ))
                   ) : (
-                    <div>• مشمول قوانین عمومی سناریو و شلیک‌های استاندارد شبانه.</div>
+                    <div>
+                      {isEn
+                        ? '• Subject to standard scenario rules and night priority order.'
+                        : '• مشمول قوانین عمومی سناریو و شلیک‌های استاندارد شبانه.'}
+                    </div>
                   )}
                 </div>
               </div>
 
               {/* Point 5: نقش‌های متقابل */}
               {roleDef?.matchups && roleDef.matchups.length > 0 && (
-                <div className="p-3 rounded-2xl bg-black/50 border border-zinc-800 text-xs space-y-1.5 text-right">
+                <div className="p-3 rounded-2xl bg-black/50 border border-zinc-800 text-xs space-y-1.5 text-start">
                   <div className="font-black text-rose-300 flex items-center gap-1.5 text-[11px]">
                     <Swords className="w-3.5 h-3.5" />
-                    <span>نقش‌های متقابل و تقابل‌های مستقیم:</span>
+                    <span>{isEn ? 'Direct Role Matchups:' : 'نقش‌های متقابل و تقابل‌های مستقیم:'}</span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {roleDef.matchups.map((m, i) => (
@@ -224,7 +234,9 @@ export const SecretRoleCardModal: React.FC<SecretRoleCardModalProps> = ({
               )}
 
               <div className="text-center text-[10px] text-zinc-500 pt-1">
-                به محض برداشتن انگشت، کارت برای جلوگیری از نگاه دیگران فوراً مخفی می‌شود.
+                {isEn
+                  ? 'Card hides immediately as soon as you lift your finger to prevent peeking.'
+                  : 'به محض برداشتن انگشت، کارت برای جلوگیری از نگاه دیگران فوراً مخفی می‌شود.'}
               </div>
 
             </div>

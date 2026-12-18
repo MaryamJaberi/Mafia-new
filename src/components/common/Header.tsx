@@ -111,7 +111,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   const handleCopyRoom = () => {
     if (!roomId) return;
-    const url = `${window.location.origin}/?room=${roomId}`;
+    const url = `${window.location.origin}${window.location.pathname}?join=${roomId}`;
     navigator.clipboard.writeText(url);
     soundEngine.playTick();
     setCopiedRoom(true);

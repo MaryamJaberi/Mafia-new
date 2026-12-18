@@ -610,13 +610,18 @@ export const VotingDefenseModal: React.FC<VotingDefenseModalProps> = ({
         {/* Footer */}
         <div className="p-4 bg-[#161620] border-t border-white/10 flex items-center justify-between">
           <span className="text-xs text-slate-400">
-            مرحله فعلی: <strong className="text-white font-bold">{room.phase === 'DAY_VOTING' ? 'رأی‌گیری روز' : 'بحث روز'}</strong>
+            {activeLang === 'en' ? 'Current Phase: ' : 'مرحله فعلی: '}
+            <strong className="text-white font-bold">
+              {room.phase === 'DAY_VOTING'
+                ? (activeLang === 'en' ? 'Day Voting' : 'رأی‌گیری روز')
+                : (activeLang === 'en' ? 'Day Discussion' : 'بحث روز')}
+            </strong>
           </span>
           <button
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs"
+            className="px-5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs cursor-pointer"
           >
-            {t.closeBtn || "بستن پنجره"} رأی‌گیری
+            {activeLang === 'en' ? 'Close Voting' : 'بستن پنجره رأی‌گیری'}
           </button>
         </div>
 

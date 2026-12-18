@@ -132,11 +132,19 @@ export const RoleGuideModal: React.FC<RoleGuideModalProps> = ({
               </button>
               <button
                 onClick={() => setAffiliationFilter('CITIZEN')}
-                className={`flex-1 py-1 rounded-lg transition-all ${
+                className={`flex-1 py-1 rounded-lg transition-all cursor-pointer ${
                   affiliationFilter === 'CITIZEN' ? 'bg-emerald-500 text-white font-extrabold shadow' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {isEn ? 'Citizen' : 'شهروند'}
+              </button>
+              <button
+                onClick={() => setAffiliationFilter('INDEPENDENT')}
+                className={`flex-1 py-1 rounded-lg transition-all cursor-pointer ${
+                  affiliationFilter === 'INDEPENDENT' ? 'bg-purple-500 text-white font-extrabold shadow' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {isEn ? 'Indep.' : 'مستقل'}
               </button>
             </div>
 

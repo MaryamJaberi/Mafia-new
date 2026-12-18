@@ -24,9 +24,9 @@ export const DailyChronicleModal: React.FC<DailyChronicleModalProps> = ({
 }) => {
   const t = translations[language];
 
+  const isEn = language === 'en';
   const [chronicleText, setChronicleText] = useState(room.morningChronicle || '');
   const [isLoading, setIsLoading] = useState(false);
-  const [isCopied, setIsCopied] = useState(false);
 
   React.useEffect(() => {
     if (isOpen) {
@@ -39,32 +39,41 @@ export const DailyChronicleModal: React.FC<DailyChronicleModalProps> = ({
     soundEngine.playTick();
 
     try {
-      const res = await fetch(`/api/rooms/${room.roomId}/chronicle`, {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify({ language })
-      });
-      const contentType = res.headers.get('content-type') || '';
-      if (res.ok && contentType.includes('application/json')) {
-        const data = await res.json();
-        if (data.chronicle || data.story) {
-          setChronicleText(data.chronicle || data.story);
-          return;
+      if (import.meta.env.VITE_STATIC_HOSTING !== 'true') {
+        const res = await fetch(`/api/rooms/${room.roomId}/chronicle`, {
+          method: 'POST',
+          headers: { 
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({ language })
+        });
+        const contentType = res.headers.get('content-type') || '';
+        if (res.ok && contentType.includes('application/json')) {
+          const data = await res.json();
+          if (data.chronicle || data.story) {
+            setChronicleText(data.chronicle || data.story);
+            return;
+          }
         }
       }
-      throw new Error('Invalid response from chronicle generator');
-    } catch (err) {
-      console.warn('Failed to generate chronicle from server, using local fallback:', err);
-      // Fallback offline narrative
-      const deadToday = room.players.filter(p => !p.isAlive).map(p => p.name).join('، ');
-      setChronicleText(
-        `📰 وقایع‌نامه صبحگاه روز ${room.dayNumber}\n\nشهر در مه غلیظی از خواب بیدار شد. ناقوس کلیسای شهر به صدا درآمد. ${
-          deadToday ? `پیکر بی‌جان ${deadToday} در سکوت سهمگین کوچه پیدا شد.` : 'خوشبختانه شب با درایت نگهبانان بدون تلفات سپری شد.'
-        }\n\nسایه‌های تاریک مافیا همچنان در کمین‌اند. چشمان خود را باز نگه دارید و به هیچ نجواگری اعتماد نکنید!`
-      );
+      throw new Error('Using local chronicle generator');
+    } catch {
+      const lastAnnouncement = room.announcements?.find(a => a.isPublic && a.dayNumber === room.dayNumber);
+      const summaryLine = lastAnnouncement?.content || room.morningChronicle || '';
+      if (isEn) {
+        setChronicleText(
+          `📰 Morning Chronicle — Day ${room.dayNumber}\n\nA heavy mist lifts over the city as the bells toll at dawn. ${
+            summaryLine || 'Thankfully, the night passed peacefully with no casualties.'
+          }\n\nShadows still linger in the square — stay sharp and question every alibi!`
+        );
+      } else {
+        setChronicleText(
+          `📰 وقایع‌نامه صبحگاه روز ${room.dayNumber}\n\nشهر در مه غلیظی از خواب بیدار شد و ناقوس شهر به صدا درآمد. ${
+            summaryLine || 'خوشبختانه شب با آرامش و بدون تلفات سپری شد.'
+          }\n\nسایه‌های مافیا همچنان در کمین‌اند؛ چشمان خود را باز نگه دارید!`
+        );
+      }
     } finally {
       setIsLoading(false);
     }
@@ -93,13 +102,15 @@ export const DailyChronicleModal: React.FC<DailyChronicleModalProps> = ({
               <h3 className="font-extrabold text-white text-base sm:text-lg flex items-center gap-2">
                 <span>{t.dailyChronicle}</span>
                 <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">
-                  نسخه روز {room.dayNumber}
+                  {isEn ? `Day ${room.dayNumber} Edition` : `نسخه روز ${room.dayNumber}`}
                 </span>
               </h3>
-              <p className="text-xs text-neutral-400">داستان‌سرایی و روایت سینمایی صبح با هوش مصنوعی</p>
+              <p className="text-xs text-neutral-400">
+                {isEn ? 'Cinematic morning announcement for the table' : 'داستان‌سرایی و روایت سینمایی صبح برای جمع'}
+              </p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1.5 text-neutral-400 hover:text-white rounded-lg hover:bg-neutral-800">
+          <button onClick={onClose} className="p-1.5 text-neutral-400 hover:text-white rounded-lg hover:bg-neutral-800 cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -107,31 +118,37 @@ export const DailyChronicleModal: React.FC<DailyChronicleModalProps> = ({
         {/* Newspaper Body */}
         <div className="p-6 space-y-4 overflow-y-auto">
           
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               onClick={generateWithAI}
               disabled={isLoading}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-rose-600 hover:from-amber-500 hover:to-rose-500 text-white text-xs font-bold shadow-md transition-all disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-600 to-rose-600 hover:from-amber-500 hover:to-rose-500 text-white text-xs font-bold shadow-md transition-all disabled:opacity-50 cursor-pointer"
             >
               {isLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-              <span>{isLoading ? 'در حال نگارش وقایع‌نامه...' : t.generateAIStory}</span>
+              <span>{isLoading ? (isEn ? 'Writing chronicle...' : 'در حال نگارش وقایع‌نامه...') : t.generateAIStory}</span>
             </button>
 
-            <span className="text-xs text-neutral-400">می‌توانید متن را پیش از ارسال ویرایش کنید.</span>
+            <span className="text-xs text-neutral-400">
+              {isEn ? 'You can edit the text before publishing.' : 'می‌توانید متن را پیش از ارسال ویرایش کنید.'}
+            </span>
           </div>
 
           {/* Vintage Newspaper Card Style */}
           <div className="relative rounded-2xl bg-neutral-950 border border-amber-500/30 p-5 shadow-inner">
             <div className="text-center pb-3 border-b border-amber-500/20 mb-4">
               <div className="text-[10px] uppercase font-mono tracking-widest text-amber-400/80">THE MAFIA CHRONICLES • MORNING EDITION</div>
-              <h2 className="text-lg font-black text-amber-200 mt-1">روزنامه صبحگاهی شهر سیاه</h2>
-              <div className="text-[11px] text-neutral-400 mt-0.5">تاریخ انتشار: روز {room.dayNumber} • تیراژ ویژه گرداننده</div>
+              <h2 className="text-lg font-black text-amber-200 mt-1">
+                {isEn ? 'The Black City Morning Gazette' : 'روزنامه صبحگاهی شهر سیاه'}
+              </h2>
+              <div className="text-[11px] text-neutral-400 mt-0.5">
+                {isEn ? `Published: Day ${room.dayNumber} • Host Special Edition` : `تاریخ انتشار: روز ${room.dayNumber} • تیراژ ویژه گرداننده`}
+              </div>
             </div>
 
             <textarea
               value={chronicleText}
               onChange={(e) => setChronicleText(e.target.value)}
-              placeholder="روی دکمه تولید با هوش مصنوعی کلیک کنید یا داستان صبحگاه را اینجا تایپ کنید..."
+              placeholder={isEn ? 'Click Generate Story or type the morning chronicle here...' : 'روی دکمه تولید کلیک کنید یا داستان صبحگاه را اینجا تایپ کنید...'}
               className="w-full h-52 bg-transparent text-neutral-200 text-xs sm:text-sm font-serif leading-relaxed resize-none focus:outline-none placeholder-neutral-600"
             />
           </div>
@@ -142,18 +159,18 @@ export const DailyChronicleModal: React.FC<DailyChronicleModalProps> = ({
         <div className="px-6 py-4 border-t border-neutral-800 bg-neutral-950/80 flex items-center justify-between gap-3">
           <button
             onClick={onClose}
-            className="px-4 py-2.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-bold text-xs"
+            className="px-4 py-2.5 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-bold text-xs cursor-pointer"
           >
-            بستن
+            {isEn ? 'Close' : 'بستن'}
           </button>
 
           <button
             onClick={handlePublish}
             disabled={!chronicleText.trim()}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-rose-600 hover:from-amber-500 hover:to-rose-500 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-amber-950 disabled:opacity-50"
+            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-rose-600 hover:from-amber-500 hover:to-rose-500 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-amber-950 disabled:opacity-50 cursor-pointer"
           >
             <Send className="w-4 h-4" />
-            <span>انتشار در گوشی تمام بازیکنان</span>
+            <span>{isEn ? 'Publish to All Players' : 'انتشار در گوشی تمام بازیکنان'}</span>
           </button>
         </div>
 

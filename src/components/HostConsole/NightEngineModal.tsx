@@ -445,12 +445,17 @@ export const NightEngineModal: React.FC<NightEngineModalProps> = ({
               </div>
               <select
                 value={mafiaKillTarget}
+                disabled={Boolean(saulRecruitTarget || (natoTargetId && natoGuessedRole))}
                 onChange={(e) => setMafiaKillTarget(e.target.value)}
-                className="w-full text-xs font-bold rounded-xl px-3 py-2 bg-zinc-900 border border-zinc-700 text-zinc-100 focus:outline-none focus:border-rose-500"
+                className="w-full text-xs font-bold rounded-xl px-3 py-2 bg-zinc-900 border border-zinc-700 text-zinc-100 focus:outline-none focus:border-rose-500 disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                <option value="">{isEn ? '-- No shot fired / Empty shot --' : '-- شلیکی انجام نشد / شلیک بی‌هدف --'}</option>
+                <option value="">
+                  {saulRecruitTarget || (natoTargetId && natoGuessedRole)
+                    ? (isEn ? '-- Replaced by Negotiation / Role Guess tonight --' : '-- امشب جایگزین مذاکره / حدس نقش شد --')
+                    : (isEn ? '-- No shot fired / Empty shot --' : '-- شلیکی انجام نشد / شلیک بی‌هدف --')}
+                </option>
                 {livingPlayers.map(p => (
-                  <option key={p.id} value={p.id}>{p.name} ({isEn ? 'Seat' : 'صندلی'} {p.seatNumber || '-'})</option>
+                  <option key={p.id} value={p.id}>{p.name} (#{p.seatNumber || '-'})</option>
                 ))}
               </select>
             </div>
@@ -482,11 +487,14 @@ export const NightEngineModal: React.FC<NightEngineModalProps> = ({
                 className="w-full text-xs font-bold rounded-xl px-3 py-2 bg-zinc-900 border border-zinc-700 text-zinc-100 focus:outline-none focus:border-emerald-500"
               >
                 <option value="">{isEn ? '-- No save performed --' : '-- نجاتی انجام نداد --'}</option>
-                {livingPlayers.map(p => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} {p.id === doctor.id ? (isEn ? '(Self-heal)' : '(خوددرمانی)') : ''}
-                  </option>
-                ))}
+                {livingPlayers.map(p => {
+                  const isSelfDisabled = p.id === doctor.id && doctorSelfSaveUsed;
+                  return (
+                    <option key={p.id} value={p.id} disabled={isSelfDisabled}>
+                      {p.name} (#{p.seatNumber || '-'}) {p.id === doctor.id ? (isSelfDisabled ? (isEn ? '(Self-heal USED)' : '(خوددرمانی مصرف شده)') : (isEn ? '(Self-heal)' : '(خوددرمانی)')) : ''}
+                    </option>
+                  );
+                })}
               </select>
             </div>
           )}
@@ -527,7 +535,7 @@ export const NightEngineModal: React.FC<NightEngineModalProps> = ({
               >
                 <option value="">{isEn ? '-- No inquiry taken --' : '-- استعلامی نگرفت --'}</option>
                 {livingPlayers.filter(p => p.id !== detective.id).map(p => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
+                  <option key={p.id} value={p.id}>{p.name} (#{p.seatNumber || '-'})</option>
                 ))}
               </select>
             </div>
@@ -560,7 +568,7 @@ export const NightEngineModal: React.FC<NightEngineModalProps> = ({
               >
                 <option value="">{isEn ? '-- No target chosen --' : '-- کسی را انتخاب نکرد --'}</option>
                 {livingPlayers.filter(p => p.id !== bartender.id).map(p => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
+                  <option key={p.id} value={p.id}>{p.name} (#{p.seatNumber || '-'})</option>
                 ))}
               </select>
             </div>
@@ -593,7 +601,7 @@ export const NightEngineModal: React.FC<NightEngineModalProps> = ({
               >
                 <option value="">{isEn ? '-- No gun given --' : '-- اسلحه‌ای تحویل نداد --'}</option>
                 {livingPlayers.filter(p => p.id !== gunner.id).map(p => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
+                  <option key={p.id} value={p.id}>{p.name} (#{p.seatNumber || '-'})</option>
                 ))}
               </select>
             </div>
@@ -621,12 +629,17 @@ export const NightEngineModal: React.FC<NightEngineModalProps> = ({
               </div>
               <select
                 value={sniperShotTarget}
+                disabled={sniperBulletsLeft <= 0}
                 onChange={(e) => setSniperShotTarget(e.target.value)}
-                className="w-full text-xs font-bold rounded-xl px-3 py-2 bg-zinc-900 border border-zinc-700 text-zinc-100 focus:outline-none focus:border-amber-500"
+                className="w-full text-xs font-bold rounded-xl px-3 py-2 bg-zinc-900 border border-zinc-700 text-zinc-100 focus:outline-none focus:border-amber-500 disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                <option value="">{isEn ? '-- No shot fired --' : '-- شلیکی نکرد --'}</option>
+                <option value="">
+                  {sniperBulletsLeft <= 0
+                    ? (isEn ? '-- Out of bullets (0/2 left) --' : '-- تیر تمام شده (۰ از ۲ باقی‌مانده) --')
+                    : (isEn ? `-- No shot fired (${sniperBulletsLeft} bullets left) --` : `-- شلیکی نکرد (${sniperBulletsLeft} تیر باقی‌مانده) --`)}
+                </option>
                 {livingPlayers.filter(p => p.id !== sniper.id).map(p => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
+                  <option key={p.id} value={p.id}>{p.name} (#{p.seatNumber || '-'})</option>
                 ))}
               </select>
             </div>

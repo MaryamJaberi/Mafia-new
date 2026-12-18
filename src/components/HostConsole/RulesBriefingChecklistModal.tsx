@@ -4,7 +4,8 @@ import {
   Sparkles, Moon, ArrowLeft, ArrowRight, Play, Volume2
 } from 'lucide-react';
 import { RoomState, Language, RoleId } from '../../types/mafia';
-import { ROLE_DEFINITIONS } from '../../utils/scenarios';
+import { ROLE_DEFINITIONS, DEFAULT_SCENARIOS } from '../../utils/scenarios';
+import { getLocalizedRoleName } from '../../utils/scenarioLocalization';
 import { soundEngine } from '../../utils/audioSynth';
 
 interface RulesBriefingChecklistProps {
@@ -119,7 +120,13 @@ export const RulesBriefingChecklistModal: React.FC<RulesBriefingChecklistProps> 
               )}
             </div>
             <p className="text-xs text-zinc-300">
-              سناریو: <span className="font-bold text-white">{room.scenarioId}</span>. این مسابقه یک نبرد استدلالی، روانشناختی و استنتاجی میان شهروندان ناآگاه و مافیای آگاه است.
+              {isEn ? 'Scenario: ' : 'سناریو: '}
+              <span className="font-bold text-white">
+                {DEFAULT_SCENARIOS.find(s => s.id === room.scenarioId)?.name || room.scenarioId}
+              </span>
+              {isEn
+                ? '. A battle of deduction between the uninformed Town and the informed Mafia.'
+                : '. این مسابقه یک نبرد استدلالی و استنتاجی میان شهروندان و مافیا است.'}
             </p>
           </div>
 
@@ -188,7 +195,7 @@ export const RulesBriefingChecklistModal: React.FC<RulesBriefingChecklistProps> 
                         : 'bg-emerald-950/40 text-emerald-300 border-emerald-500/30'
                     }`}
                   >
-                    {def?.nameKey?.replace('role_', '') || d.roleId}
+                    {getLocalizedRoleName(d.roleId, language)}
                   </span>
                 );
               })}
@@ -250,7 +257,7 @@ export const RulesBriefingChecklistModal: React.FC<RulesBriefingChecklistProps> 
                 <span>
                   نقش‌های زیر از شب اول بیدار شده و اکشن ثبت می‌کنند:{' '}
                   <span className="text-amber-300 font-bold">
-                    {firstNightRoles.map(r => ROLE_DEFINITIONS[r]?.nameKey?.replace('role_', '') || r).join('، ')}
+                    {firstNightRoles.map(r => getLocalizedRoleName(r, language)).join(isEn ? ', ' : '، ')}
                   </span>
                   . بقیه نقش‌ها از شب دوم فعال می‌شوند.
                 </span>
@@ -282,7 +289,7 @@ export const RulesBriefingChecklistModal: React.FC<RulesBriefingChecklistProps> 
                     className="flex-1 sm:flex-none px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>خواندم، برو جلو</span>
+                    <span>{isEn ? 'Read & Continue' : 'خواندم، برو جلو'}</span>
                   </button>
                 ) : (
                   <button
