@@ -68,12 +68,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const langMenuRef = useRef<HTMLDivElement>(null);
 
-  // User auth state for Google Play & Cloud profile
+  // Signed-in account (an anonymous session belongs to another game on this site)
   const [authUser, setAuthUser] = useState<FirebaseUser | null>(null);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (user) => {
-      setAuthUser(user);
+      setAuthUser(user && !user.isAnonymous ? user : null);
     });
     return () => unsub();
   }, []);
@@ -132,7 +132,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {/* Compact Right Controls Hub */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           
-          {/* Google Play / Cloud Sync Button */}
+          {/* Account & privacy button */}
           {onOpenAuthProfile && (
             <button
               id="btn-home-google-auth"
@@ -141,7 +141,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 onOpenAuthProfile();
               }}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-200 border border-white/10 text-xs font-bold transition-all cursor-pointer group active:scale-95"
-              title={authUser ? (isEn ? 'Google Account Connected' : 'حساب گوگل متصل است') : (isEn ? 'Sign in with Google / Google Play' : 'ورود با گوگل پلی و ذخیره ابری')}
+              title={authUser ? (isEn ? 'Signed in with Google' : 'با گوگل وارد شده‌اید') : (isEn ? 'Account & privacy' : 'حساب و حریم خصوصی')}
             >
               {authUser?.photoURL ? (
                 <img 
@@ -159,7 +159,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </svg>
               )}
               <span className="hidden sm:inline text-[11px]">
-                {authUser ? (isEn ? 'Google Synced' : 'گوگل متصل') : (isEn ? 'Google Play' : 'گوگل پلی')}
+                {authUser ? (isEn ? 'Signed in' : 'وارد شده') : (isEn ? 'Account' : 'حساب')}
               </span>
               <span className={`w-1.5 h-1.5 rounded-full ${authUser ? 'bg-emerald-400' : 'bg-amber-400'}`} />
             </button>
@@ -530,7 +530,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </button>
         </div>
 
-        {/* 4. Exclusive Super Admin & Game Content / Test Results Panel (Revealed ONLY to m.jaberi1212@gmail.com) */}
+        {/* 4. Exclusive Super Admin & Game Content / Test Results Panel (admin only) */}
         {authUser && isSuperAdmin(authUser) && (
           <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-br from-[#0e121e] via-[#090c14] to-[#07090f] border-2 border-amber-500/30 shadow-2xl relative overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-amber-500 to-transparent" />
@@ -686,12 +686,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <span className="hidden sm:inline text-slate-700">·</span>
           <div className="flex items-center gap-1.5">
             <span className="text-sm">⚡</span>
-            <span>{isEn ? 'Real-Time SSE Sync & Offline Resilient' : 'همگام‌سازی بلادرنگ رویدادها و تایمر هماهنگ'}</span>
+            <span>{isEn ? 'Games stay on this device' : 'بازی روی همین دستگاه می‌ماند'}</span>
           </div>
           <span className="hidden sm:inline text-slate-700">·</span>
           <div className="flex items-center gap-1.5">
             <span className="text-sm">🏆</span>
-            <span>{isEn ? 'Official 10-21 Player Tournament Ready' : 'پشتیبانی از مسابقات ۱۰ تا ۲۱ نفره رسمی'}</span>
+            <span>{isEn ? 'Built-in scenarios for 6-18 players' : 'سناریوهای آماده برای ۶ تا ۱۸ نفر'}</span>
           </div>
         </div>
 

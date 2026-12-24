@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  User, LogIn, LogOut, ShieldCheck, Database, Cloud, CheckCircle2, 
-  Sparkles, History, BookmarkPlus, Loader2, Activity, FileText, Terminal, CheckSquare, Bot 
+  LogOut, ShieldCheck, User, CheckCircle2, 
+  Trash2, Loader2, Activity, FileText, Terminal, CheckSquare, Bot 
 } from 'lucide-react';
 import { 
   auth, 
@@ -11,8 +11,7 @@ import {
   onAuthStateChanged, 
   db, 
   doc, 
-  setDoc, 
-  getDoc, 
+  deleteDoc, 
   collection, 
   getDocs, 
   query, 
@@ -25,7 +24,6 @@ interface AuthProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
   language?: string;
-  activeRoomId?: string;
   onOpenAutomatedQA?: () => void;
   onOpenFullGameReport?: () => void;
   onOpenTestBench?: () => void;
@@ -37,7 +35,6 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
   isOpen,
   onClose,
   language = 'fa',
-  activeRoomId,
   onOpenAutomatedQA,
   onOpenFullGameReport,
   onOpenTestBench,
@@ -47,56 +44,19 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
   const isEn = language === 'en';
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const [syncing, setSyncing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [savedRooms, setSavedRooms] = useState<any[]>([]);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      setUser(currentUser);
+    // The sign-in is shared with the other games on this site. An anonymous session belongs to
+    // one of them, so it does not count as an account here, and nothing is written on sign-in.
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser && !currentUser.isAnonymous ? currentUser : null);
       setLoading(false);
-
-      if (currentUser) {
-        // Fetch or create user record in Firestore
-        try {
-          const userRef = doc(db, 'users', currentUser.uid);
-          const snap = await getDoc(userRef);
-          if (!snap.exists()) {
-            await setDoc(userRef, {
-              uid: currentUser.uid,
-              displayName: currentUser.displayName || (isEn ? 'Mafia Player' : 'کاربر مافیا'),
-              email: currentUser.email || '',
-              photoURL: currentUser.photoURL || '',
-              createdAt: Date.now(),
-              lastActiveAt: Date.now(),
-              totalGamesPlayed: 1,
-              gamesWon: 0
-            }, { merge: true });
-          } else {
-            await setDoc(userRef, { lastActiveAt: Date.now() }, { merge: true });
-          }
-          loadUserSavedRooms(currentUser.uid);
-        } catch (err) {
-          console.warn('Firestore initial sync notice:', err);
-        }
-      }
     });
 
     return () => unsubscribe();
-  }, [isEn]);
-
-  const loadUserSavedRooms = async (uid: string) => {
-    try {
-      const notesRef = collection(db, 'savedNotes');
-      const q = query(notesRef, where('userId', '==', uid));
-      const snap = await getDocs(q);
-      const roomsList: any[] = [];
-      snap.forEach(d => roomsList.push({ id: d.id, ...d.data() }));
-      setSavedRooms(roomsList);
-    } catch (e) {
-      console.warn('Error fetching saved notes:', e);
-    }
-  };
+  }, []);
 
   const handleGoogleSignIn = async () => {
     setLoading(true);
@@ -122,26 +82,21 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
     }
   };
 
-  const handleSaveCurrentGameToCloud = async () => {
+  // Earlier versions stored a profile and save markers in Firestore. Nothing new is written there.
+  const handleDeleteCloudData = async () => {
     if (!user) return;
-    setSyncing(true);
+    setDeleting(true);
     setMessage(null);
     try {
-      const noteId = `room_save_${activeRoomId || 'active'}_${Date.now()}`;
-      await setDoc(doc(db, 'savedNotes', noteId), {
-        userId: user.uid,
-        roomId: activeRoomId || 'GAME-ACTIVE',
-        title: isEn ? `Cloud Backup Game ${activeRoomId || ''}` : `ذخیره ابری بازی ${activeRoomId || ''}`,
-        content: isEn ? 'Match data and logs backed up to Firestore.' : `اطلاعات و لاگ‌های مسابقه در پایگاه داده ابری Firestore ذخیره شد.`,
-        timestamp: Date.now()
-      });
-      setMessage(isEn ? 'Game state successfully saved to Cloud Firestore!' : 'وضعیت بازی با موفقیت در پایگاه داده ابری Firestore ذخیره شد!');
-      loadUserSavedRooms(user.uid);
-    } catch (err: any) {
-      console.error('Error saving to cloud:', err);
-      setMessage(isEn ? 'Error saving to cloud' : 'خطا در ذخیره‌سازی ابری');
+      const notes = await getDocs(query(collection(db, 'savedNotes'), where('userId', '==', user.uid)));
+      await Promise.all(notes.docs.map((note) => deleteDoc(note.ref)));
+      await deleteDoc(doc(db, 'users', user.uid));
+      setMessage(isEn ? 'Your Miz Khoda cloud data has been deleted.' : 'داده‌های ابری شما در میز خدا پاک شد.');
+    } catch (err) {
+      console.error('Error deleting cloud data:', err);
+      setMessage(isEn ? 'Could not delete the data. Check your connection and try again.' : 'پاک کردن انجام نشد. اینترنت را بررسی کنید و دوباره امتحان کنید.');
     } finally {
-      setSyncing(false);
+      setDeleting(false);
     }
   };
 
@@ -157,14 +112,14 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
         <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-5">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 shadow-inner">
-              <Cloud className="w-5 h-5" />
+              <User className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-black text-lg text-white">
-                {isEn ? 'User Profile & Cloud Sync' : 'حساب کاربری و همگام‌سازی ابری'}
+                {isEn ? 'Account & Privacy' : 'حساب و حریم خصوصی'}
               </h3>
               <p className="text-xs text-slate-400">
-                {isEn ? 'Connect to Firebase Firestore & Google Auth' : 'اتصال به Firebase Firestore و Google Auth'}
+                {isEn ? 'You do not need an account to run a game' : 'برای گرداندن بازی به حساب نیاز ندارید'}
               </p>
             </div>
           </div>
@@ -211,14 +166,10 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
                   <ShieldCheck className="w-4 h-4 text-emerald-400" />
                 </div>
                 <p className="text-xs text-slate-400 truncate">{user.email}</p>
-                <div className="mt-1 flex items-center gap-2 text-[10px] text-amber-400/90 font-mono">
-                  <Database className="w-3 h-3" />
-                  <span>Firestore Sync Active</span>
-                </div>
               </div>
             </div>
 
-            {/* Exclusive Super Admin Command Dock (m.jaberi1212@gmail.com) */}
+            {/* Exclusive Super Admin Command Dock */}
             {isSuperAdmin(user) && (
               <div className="p-3.5 rounded-2xl bg-gradient-to-br from-[#121726] via-[#090d18] to-black border border-amber-500/40 shadow-xl space-y-2.5">
                 <div className="flex items-center justify-between">
@@ -229,7 +180,7 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
                     </span>
                   </div>
                   <span className="text-[10px] px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 font-mono font-bold border border-amber-500/30">
-                    JABERI ONLY
+                    ADMIN ONLY
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-300 leading-relaxed">
@@ -305,34 +256,24 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
               </div>
             )}
 
-            {/* Save Current Game */}
+            <p className="text-xs text-slate-300 leading-relaxed">
+              {isEn
+                ? 'Your games stay on this device. Earlier versions may have stored your name, email, photo link and save records in the cloud. You can delete them here.'
+                : 'بازی‌های شما روی همین دستگاه می‌مانند. نسخه‌های قبلی ممکن است نام، ایمیل، نشانی عکس و فهرست ذخیره‌های شما را در فضای ابری نگه داشته باشند. اینجا می‌توانید پاکشان کنید.'}
+            </p>
             <button
-              onClick={handleSaveCurrentGameToCloud}
-              disabled={syncing}
-              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-black text-xs flex items-center justify-center gap-2 transition-all shadow-md shadow-amber-500/20 disabled:opacity-50 cursor-pointer"
+              onClick={handleDeleteCloudData}
+              disabled={deleting}
+              className="w-full py-2.5 px-4 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 font-black text-xs flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
             >
-              {syncing ? <Loader2 className="w-4 h-4 animate-spin" /> : <BookmarkPlus className="w-4 h-4" />}
-              <span>{isEn ? 'Permanently save current game in Firestore' : 'ذخیره دائمی بازی فعلی در Firestore'}</span>
+              {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+              <span>{isEn ? 'Delete my Miz Khoda cloud data' : 'پاک کردن داده‌های ابری من در میز خدا'}</span>
             </button>
-
-            {/* Saved Rooms List */}
-            {savedRooms.length > 0 && (
-              <div className="mt-3">
-                <span className="text-xs font-bold text-slate-300 block mb-2">
-                  {isEn ? 'Cloud Saved Notes & Archives:' : 'یادداشت‌ها و آرشیوهای ذخیره‌شده ابری:'}
-                </span>
-                <div className="max-h-32 overflow-y-auto space-y-1.5 scrollbar-thin">
-                  {savedRooms.map(item => (
-                    <div key={item.id} className="p-2 rounded-lg bg-black/40 border border-white/5 text-[11px] flex justify-between items-center">
-                      <span className="text-slate-300 truncate max-w-[200px]">{item.title}</span>
-                      <span className="text-[10px] text-slate-500 font-mono">
-                        {new Date(item.timestamp).toLocaleDateString(isEn ? 'en-US' : 'fa-IR')}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              {isEn
+                ? 'The sign-in itself is shared with the Dour games on this site. This button does not delete it, and logging out here logs you out there too.'
+                : 'خودِ حساب ورود با بازی‌های «دور» در همین سایت مشترک است. این دکمه آن را پاک نمی‌کند و خروج از اینجا، خروج از آن بازی‌ها هم هست.'}
+            </p>
 
             {/* Sign Out */}
             <button
@@ -347,8 +288,8 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
           <div className="space-y-4">
             <p className="text-xs text-slate-300 leading-relaxed">
               {isEn
-                ? 'By signing in with Google, your game history, custom scenarios, referee notes, and live game states are securely synced in real time to Cloud Firestore and accessible from any device.'
-                : 'با ورود از طریق حساب گوگل، اطلاعات مسابقات، سناریوها، یادداشت‌های داوری و وضعیت بازی‌های شما به صورت بلادرنگ در پایگاه داده ابری Firestore ذخیره شده و از هر دستگاهی قابل بازیابی است.'}
+                ? 'Player names, roles, games and settings stay in this browser and are not sent to us. Sign in only if you want to delete data an earlier version stored in the cloud, or if you manage this app.'
+                : 'نام بازیکنان، نقش‌ها، بازی‌ها و تنظیمات در همین مرورگر می‌مانند و برای ما فرستاده نمی‌شوند. فقط وقتی وارد شوید که بخواهید داده‌های نسخه‌های قبلی را از فضای ابری پاک کنید، یا مدیر برنامه باشید.'}
             </p>
 
             <button
@@ -365,11 +306,6 @@ export const AuthProfileModal: React.FC<AuthProfileModalProps> = ({
             </button>
           </div>
         )}
-
-        <div className="mt-5 pt-3 border-t border-white/5 flex items-center justify-between text-[11px] text-slate-500 font-mono">
-          <span>Firebase DB & Auth</span>
-          <span className="text-emerald-400/80 font-bold">Cloud Connected</span>
-        </div>
       </div>
     </div>
   );
