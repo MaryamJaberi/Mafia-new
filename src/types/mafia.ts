@@ -364,6 +364,7 @@ export interface GameHistoryItem {
     role: RoleId;
     isAlive: boolean;
     avatar: string;
+    seatNumber?: number;
   }[];
   totalAccusations: number;
   accusations: Accusation[];

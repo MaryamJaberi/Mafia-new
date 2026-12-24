@@ -4,7 +4,7 @@ import {
   Vote, Moon, Shield, Skull, Trophy, Play, Sparkles, AlertTriangle, BookOpen, Volume2, VolumeX, LayoutGrid, Disc,
   Plus, Copy, Check, Settings, X, Crown, Clock
 } from 'lucide-react';
-import { GamePhase, Language, RoleId, RoomState, Player } from '../../types/mafia';
+import { GamePhase, Language, RoleAffiliation, RoleId, RoomState, Player } from '../../types/mafia';
 import { LobbyManager } from './LobbyManager';
 import { PhaseControlBar } from './PhaseControlBar';
 import { PlayerGrid } from './PlayerGrid';
@@ -23,7 +23,7 @@ const HouseRulesModal = React.lazy(() => import('../common/HouseRulesModal').the
 const GameProfileModal = React.lazy(() => import('../common/GameProfileModal').then(m => ({ default: m.GameProfileModal })));
 const InteractiveMatrixModal = React.lazy(() => import('../common/InteractiveMatrixModal').then(m => ({ default: m.InteractiveMatrixModal })));
 import { HouseRulesConfig } from '../../data/matrixData';
-import { ROLE_DEFINITIONS } from '../../utils/scenarios';
+import { evaluateWinner, getEffectiveAffiliation } from '../../utils/winCondition';
 import { translations, isRtlLanguage } from '../../utils/translations';
 import { soundEngine } from '../../utils/audioSynth';
 import { getLocalSettings, saveLocalSettings } from '../../utils/storage';
@@ -172,53 +172,14 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
     };
   }, [room.phase]);
 
-  // Win condition check considering Independents (Zodiac, Werewolf, Joker, Dentist, Jack Sparrow, Nostradamus) & Custom Roles
-  const isPreGamePhase = ['SETUP', 'LOBBY', 'RULES_REVIEW', 'ROLE_DEAL'].includes(room.phase);
-  const getEffectiveAffiliation = (p: Player) => {
-    if (p.role === 'NOSTRADAMUS' && room.nostradamusSide) {
-      return room.nostradamusSide;
-    }
-    return p.customRoleAffiliation || ROLE_DEFINITIONS[p.role]?.affiliation || 'CITIZEN';
-  };
+  const countLiving = (side: RoleAffiliation) =>
+    room.players.filter(p => p.isAlive && getEffectiveAffiliation(p, room.nostradamusSide) === side).length;
+  const winner = evaluateWinner(room);
+  const isIndependentVictory = winner === 'INDEPENDENT';
+  const isMafiaVictory = winner === 'MAFIA';
+  const isCitizenVictory = winner === 'CITIZEN';
 
-  const livingPlayers = room.players.filter(p => p.isAlive);
-  const livingMafia = livingPlayers.filter(p => getEffectiveAffiliation(p) === 'MAFIA');
-  const livingCitizens = livingPlayers.filter(p => getEffectiveAffiliation(p) === 'CITIZEN');
-  const livingIndependents = livingPlayers.filter(p => getEffectiveAffiliation(p) === 'INDEPENDENT');
-  const livingNonMafia = livingPlayers.filter(p => getEffectiveAffiliation(p) !== 'MAFIA');
-
-  const hasHostileIndependent = livingIndependents.some(p =>
-    ['ZODIAC', 'WEREWOLF', 'JOKER', 'DENTIST', 'JACK_SPARROW'].includes(p.role as string)
-  );
-  const hasAliveSoloKiller = livingIndependents.some(p =>
-    ['ZODIAC', 'WEREWOLF'].includes(p.role as string)
-  );
-  const hasAliveDentist = livingIndependents.some(p => (p.role as string) === 'DENTIST');
-  const jokerLynched = room.players.some(p => !p.isAlive && p.role === 'JOKER' && p.eliminationCause === 'DAY_VOTE');
-  const soloKiller1v1 =
-    livingMafia.length === 0 &&
-    livingCitizens.length <= 1 &&
-    livingIndependents.some(p => ['WEREWOLF', 'ZODIAC', 'JACK_SPARROW'].includes(p.role as string));
-  const dentistWin =
-    hasAliveDentist && (livingMafia.length === 0 || livingPlayers.length <= 3);
-
-  // 1. Independent Victory:
-  const isIndependentVictory = !isPreGamePhase && room.players.length > 0 && (
-    room.winner === 'INDEPENDENT' ||
-    jokerLynched ||
-    soloKiller1v1 ||
-    dentistWin ||
-    (livingMafia.length === 0 && livingCitizens.length === 0 && livingIndependents.length > 0)
-  );
-
-  // 2. Mafia Victory: Mafia must equal or exceed ALL living opponents combined (and never auto-win 1v1 against a live solo killer like Zodiac!)
-  const isMafia1v1SoloKiller = hasAliveSoloKiller && livingMafia.length === 1 && livingCitizens.length === 0 && livingIndependents.length === 1;
-  const isMafiaVictory = !isPreGamePhase && !isIndependentVictory && !isMafia1v1SoloKiller && livingMafia.length > 0 && livingMafia.length >= livingNonMafia.length;
-
-  // 3. Citizen Victory: All mafia dead AND no hostile independents remain
-  const isCitizenVictory = !isPreGamePhase && !isIndependentVictory && !isMafiaVictory && room.players.length > 0 && livingMafia.length === 0 && !hasHostileIndependent;
-
-  const showVictoryBanner = isMafiaVictory || isCitizenVictory || isIndependentVictory || room.phase === 'GAME_OVER';
+  const showVictoryBanner = Boolean(winner) || room.phase === 'GAME_OVER';
 
   return (
     <div className="space-y-5 animate-in fade-in duration-200" dir={isRtl ? 'rtl' : 'ltr'}>
@@ -255,11 +216,13 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
             ? 'bg-[#150f24] border-purple-500/50 text-[#e2e2e7]'
             : isMafiaVictory 
               ? 'bg-[#1a1012] border-rose-500/50 text-[#e2e2e7]' 
-              : 'bg-[#101a14] border-emerald-500/50 text-[#e2e2e7]'
+              : isCitizenVictory
+                ? 'bg-[#101a14] border-emerald-500/50 text-[#e2e2e7]'
+                : 'bg-[#14161c] border-slate-500/50 text-[#e2e2e7]'
         }`}>
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center text-3xl border border-white/10">
-              <Trophy className={`w-7 h-7 ${isIndependentVictory ? 'text-purple-400' : isMafiaVictory ? 'text-rose-400' : 'text-emerald-400'}`} />
+              <Trophy className={`w-7 h-7 ${isIndependentVictory ? 'text-purple-400' : isMafiaVictory ? 'text-rose-400' : isCitizenVictory ? 'text-emerald-400' : 'text-slate-300'}`} />
             </div>
             <div>
               <h3 className="text-xl font-bold">
@@ -267,14 +230,18 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
                   ? (activeLang === 'en' ? 'Independent Faction Victory! 🟣' : 'پیروزی ساید مستقل! 🟣')
                   : isMafiaVictory 
                     ? (t.mafiaVictoryTitle || 'پیروزی قطعی تیم مافیا! 🔴') 
-                    : (t.citizenVictoryTitle || 'پیروزی شهروندان شریف! 🟢')}
+                    : isCitizenVictory
+                      ? (t.citizenVictoryTitle || 'پیروزی شهروندان شریف! 🟢')
+                      : (activeLang === 'en' ? 'Game over, no winner' : 'پایان بازی، بدون برنده')}
               </h3>
               <p className="text-xs text-slate-400 mt-1">
                 {isIndependentVictory
                   ? (activeLang === 'en' ? 'The independent faction reached their victory condition and conquered the city.' : 'نقش مستقل به شرط پیروزی خود دست یافت و به تنهایی فاتح شهر گردید.')
                   : isMafiaVictory 
                     ? (t.mafiaVictoryDesc || 'تعداد اعضای مافیا با کل مخالفان برابر شد و کنترل کامل شهر به دست مافیا افتاد.') 
-                    : (t.citizenVictoryDesc || 'تمامی اعضای مافیا و تهدیدهای شهر شناسایی و از بازی حذف شدند.')}
+                    : isCitizenVictory
+                      ? (t.citizenVictoryDesc || 'تمامی اعضای مافیا و تهدیدهای شهر شناسایی و از بازی حذف شدند.')
+                      : (activeLang === 'en' ? 'The game ended before any side reached its winning condition.' : 'بازی پیش از آنکه هیچ سایدی به شرط پیروزی برسد تمام شد.')}
               </p>
             </div>
           </div>
@@ -295,7 +262,7 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
       )}
 
       {/* Primary Top Tab Navigation for Host — Minimalist 4-Tab Bar */}
-      <div className="sticky top-12 sm:top-14 z-30 bg-[#090b11]/90 backdrop-blur-xl py-2 px-2 border-y border-white/[0.08] shadow-xl space-y-2">
+      <div className="sticky top-0 lg:top-14 z-30 bg-[#090b11]/90 backdrop-blur-xl py-2 px-2 border-y border-white/[0.08] shadow-xl space-y-2">
         <div className="flex items-center justify-between gap-2 overflow-x-auto scrollbar-none pb-0.5">
           <div className="flex items-center gap-1 shrink-0 p-1 bg-black/40 border border-white/5 rounded-2xl">
             <button
@@ -530,7 +497,7 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
                 <Shield className="w-4 h-4 text-emerald-400" />
               </div>
               <div className="mt-3 flex items-baseline gap-1.5">
-                <h3 className="text-3xl font-extrabold text-[#e2e2e7] font-mono">{livingCitizens.length}</h3>
+                <h3 className="text-3xl font-extrabold text-[#e2e2e7] font-mono">{countLiving('CITIZEN')}</h3>
                 <span className="text-xs text-slate-500">{t.playersCountWord || 'نفر'}</span>
               </div>
               <div className="mt-2 text-[11px] text-emerald-400/90">● {t.majorityActiveCity || 'اکثریت فعال شهر'}</div>
@@ -542,7 +509,7 @@ export const HostConsoleView: React.FC<HostConsoleViewProps> = ({
                 <Skull className="w-4 h-4 text-rose-400" />
               </div>
               <div className="mt-3 flex items-baseline gap-1.5">
-                <h3 className="text-3xl font-extrabold text-rose-400 font-mono">{livingMafia.length}</h3>
+                <h3 className="text-3xl font-extrabold text-rose-400 font-mono">{countLiving('MAFIA')}</h3>
                 <span className="text-xs text-slate-500">{t.playersCountWord || 'نفر'}</span>
               </div>
               <div className="mt-2 text-[11px] text-rose-400/90">● {t.organizedMinority || 'اقلیت سازمان‌یافته'}</div>

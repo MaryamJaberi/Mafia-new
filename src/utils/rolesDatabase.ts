@@ -1045,6 +1045,52 @@ export const COMPLETE_ROLES_DATABASE: Record<string, Record<'fa' | 'en', RoleLoc
   }
 };
 
+/** English texts for the roles that have no entry in COMPLETE_ROLES_DATABASE; the Persian text is their descriptionKey. */
+const ENGLISH_ROLE_TEXTS: Record<string, { description: string; acts?: RoleActDetail[] }> = {
+  NEGOTIATOR: {
+    description: "Mafia negotiator. After teammates have been eliminated, can negotiate with a plain citizen or an Armored citizen whose armor is gone.",
+    acts: [
+      {
+        phase: 'NIGHT',
+        title: 'Mafia Negotiation',
+        description: 'On the night of the negotiation the Mafia gives up its shot, and the plain citizen joins the Mafia.',
+        priorityOrder: 3
+      }
+    ]
+  },
+  NATO: { description: "At night, can guess the exact role of one citizen. If the guess is right, the target is out of the game at once." },
+  HOSTAGE_TAKER: { description: "Takes one citizen hostage every night, so that citizen's ability does not work." },
+  SWEETHEART: { description: "The Mafia's lady. Their death enrages the Mafia, which gets two shots the following night." },
+  POISONER: { description: "Poisons one player. The poison takes effect the next night, not the same night." },
+  HACKER: { description: "Gives the host a list of three players and learns whether there is a dangerous role among them." },
+  CHURCHILL: { description: "The Mafia's politician. Once a Mafia member has left the game, gains the ability to negotiate or use political influence." },
+  DEXTER: { description: "The strong blocker of the Dentist scenario. Disables one player's ability every night." },
+  LOBBYIST: { description: "Steers votes and uses political influence by day or night, and tampers with the city's announcements." },
+  SPY: { description: "A Mafia member planted among the Freemasons or citizens who gives away their secret meetings." },
+  STRONG_MAN: { description: "Has one unstoppable shot that takes down even an Armored player or a target who was saved." },
+  MAFIA_GANGSTER: { description: "Brings the Mafia's guns and heavy equipment in the Bartender scenario and in armed clashes." },
+  DOCTOR_WATSON: { description: "The doctor of the Godfather scenario. Saves players from normal shots and from Leon's shot, but not from the Sixth Sense." },
+  PRIEST: { description: "Clears the effects of the Bartender, Natasha and poison, and restores players to health." },
+  JUDGE: { description: "During the day vote, can give a direct and final ruling that expels or acquits one accused player." },
+  SACRIFICE: { description: "By day, can take the place of a citizen who is about to be voted out and leave the game instead." },
+  CITIZEN_KANE: { description: "Investigates one player once per game. If that player is Mafia, they are exposed in the morning and Kane dies the following night." },
+  GUARD: { description: "Fully protects one player every night from assassination, theft or being blocked." },
+  JOURNALIST: { description: "After a negotiation has taken place, can ask once which citizen the Mafia negotiated with." },
+  GUNSMITH: { description: "Can give one player a live gun every night, to be fired during the day." },
+  SCIENTIST: { description: "Makes vaccines and antidotes against the Mafia's poisons and biological shots." },
+  GRAVEDIGGER: { description: "Digs up graves and reveals the roles and sides of eliminated players to inform the city." },
+  BRIDESMAID: { description: "Gives special protection to the bride or another key role, and links up with safe citizens." },
+  KNIGHT: { description: "Carries a heavy shield against repeated Mafia shots in the Specialist scenario." },
+  HERO: { description: "Every other night, fully protects one player against any danger for 24 hours." },
+  COWBOY: { description: "Can step forward before the vote and challenge the accused to a duel." },
+  FREEMASON: { description: "Wakes one player into the Mason team every night, so that citizens get to know each other." },
+  BARTENDER: { description: "Gives one player a drink every night. If that player is Mafia, their shot is drunk and has no effect." },
+  THIEF: { description: "Steals one player's ability or card for one night and uses it." },
+  HUNTER: { description: "When dying, by night or by day, fires one last bullet and takes one player along." },
+  JACK_SPARROW: { description: "An independent pirate. Every night, can board one player's ship and steal their charm or card." },
+  DENTIST: { description: "An independent role. Names a citizen on odd nights and a Mafia member on even nights, to reach their own winning condition." }
+};
+
 /**
  * Returns comprehensive, fully translated role data for any role in the application
  */
@@ -1071,6 +1117,7 @@ export function getCompleteRoleInfo(roleId: string, language: Language) {
 
   // Fallback for roles not explicitly mapped — supports all 4 languages cleanly
   const isFa = language === 'fa';
+  const englishTexts = ENGLISH_ROLE_TEXTS[baseDef.id];
   const defaultDesc =
     language === 'ar'
       ? 'دور تكتيكي خاص يؤدي مهامه في مراحل النهار والليل وفق قواعد السيناريو.'
@@ -1078,7 +1125,7 @@ export function getCompleteRoleInfo(roleId: string, language: Language) {
         ? 'Senaryo kurallarına göre gündüz ve gece aşamalarında özel taktiksel görevler üstlenir.'
         : isFa
           ? baseDef.descriptionKey
-          : 'Key operative fulfilling specific tactical responsibilities in the city during Day and Night phases.';
+          : englishTexts?.description || 'Key operative fulfilling specific tactical responsibilities in the city during Day and Night phases.';
 
   return {
     ...baseDef,
@@ -1086,7 +1133,10 @@ export function getCompleteRoleInfo(roleId: string, language: Language) {
     localizedName: localizedNameFromMap || baseDef.id.replace(/_/g, ' '),
     localizedAffiliation: localizedAffFromMap,
     localizedDescription: defaultDesc,
-    localizedActs: baseDef.acts || [],
-    localizedExceptions: baseDef.exceptions || []
+    localizedActs: (isFa ? baseDef.acts : englishTexts?.acts) || [],
+    localizedExceptions: (isFa && baseDef.exceptions) || [],
+    counterpartRoleName: isFa || !baseDef.counterpartRoleId
+      ? baseDef.counterpartRoleName
+      : getLocalizedRoleName(baseDef.counterpartRoleId, language)
   };
 }

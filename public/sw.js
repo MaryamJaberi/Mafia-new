@@ -1,9 +1,11 @@
-const CACHE_NAME = 'mafia-host-os-v1';
+// Other apps on the same origin have caches too: only ever touch the ones with this prefix.
+const CACHE_PREFIX = 'mafia-host-os-';
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 const STATIC_ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/icon.svg',
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icon.svg',
   'https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Vazirmatn:wght@300;400;500;600;700;800;900&display=swap'
 ];
 
@@ -23,7 +25,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_NAME) {
+          if (key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME) {
             return caches.delete(key);
           }
         })
@@ -57,7 +59,7 @@ self.addEventListener('fetch', (event) => {
         .catch(() => {
           // Offline fallback
           if (event.request.mode === 'navigate') {
-            return caches.match('/index.html');
+            return caches.match('./index.html');
           }
         });
 

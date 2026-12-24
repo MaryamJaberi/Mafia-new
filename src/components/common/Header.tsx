@@ -123,11 +123,11 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      <header className="bg-[#090b11]/90 backdrop-blur-xl border-b border-white/[0.08] sticky top-0 z-40" dir={isRtl ? 'rtl' : 'ltr'}>
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-3">
+      <header className="bg-[#090b11]/90 backdrop-blur-xl border-b border-white/[0.08] relative lg:sticky lg:top-0 z-40" dir={isRtl ? 'rtl' : 'ltr'}>
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-3 gap-y-2">
           
           {/* 1. Brand & Room Info */}
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 lg:flex-none">
             {onGoHome && (
               <button
                 onClick={onGoHome}
@@ -154,7 +154,7 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* 2. Room Code, Theme Switcher & Mode Switcher Center Hub */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between lg:justify-start gap-2 order-last lg:order-none w-full lg:w-auto">
             <div className="hidden sm:block">
               <ThemeSwitcher language={language} compact />
             </div>

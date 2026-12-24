@@ -6,8 +6,8 @@ Read this before touching game flow, and update it when you add a state.
 ## 1. App screen — `src/App.tsx` (`activeScreen`)
 
 `HOME → GAME_CREATOR → PLAYING`, `HOME → PLAYING` (join / quick start), `PLAYING → HOME`, `GAME_CREATOR → HOME`.
-A join link (`?join=…` or `?room=…`) jumps straight to `PLAYING`. A page reload always starts at `HOME` with a new room:
-the saved game is not restored (see Known Bugs in [STATUS.md](../STATUS.md#known-bugs)).
+A join link (`?join=…` or `?room=…`) jumps straight to `PLAYING`. A page reload starts at `HOME`. If a game with players is saved in the browser it becomes the active room again
+(`loadResumableRoom` in `src/utils/storage.ts`) with its clocks paused; a join link does not open the saved game.
 
 ## 2. View mode — `src/App.tsx` (`viewMode`)
 
@@ -25,7 +25,9 @@ Normal order:
 `SETUP` is also in the type; the app starts in `LOBBY`. Quick start goes straight to `RULES_REVIEW`, and `START_GAME` goes to `INTRO_DAY`.
 `RESOLVE_NIGHT` moves to `DAY_DISCUSSION` and adds one to `dayNumber`. The host may skip steps.
 
-Winning is not a transition: `HostConsoleView.tsx` works out the winner from the living players and shows a banner.
+Winning is not a transition: `evaluateWinner` (`src/utils/winCondition.ts`) works out the winner from the living players.
+The banner and the history entry both use it. `GAME_OVER` without a winner is recorded as `DRAW`.
+Leaving the pre-game phases sets `gameStartedAt`, which identifies the game in the history.
 Only a Joker voted out moves the room to `GAME_OVER` by itself.
 
 The host (God) may jump to any phase on purpose; the code does not reject out-of-order jumps.
@@ -36,8 +38,8 @@ Do not add transition guards without asking: free jumps are a host feature, not 
 Four separate values describing one connection: effectively `online-idle | syncing | offline-local | error`.
 When the backend call fails, `dispatchAction` applies the same action locally (optimistic fallback),
 so an action works on the live site only if the fallback block in `App.tsx` handles it. Server mode is dropped
-([GOALS.md](../GOALS.md)), so the fallback is the one that matters. Missing there today: `SET_PLAYERS`,
-`SIMULATE_DAY_ACCUSATIONS`, `UPDATE_MEETING_LINK`, `EMERGENCY_UNSTICK_RECOVERY`.
+([GOALS.md](../GOALS.md)), so the fallback is the one that matters. `SET_PLAYERS`, `SIMULATE_DAY_ACCUSATIONS`, `UPDATE_MEETING_LINK` and
+`EMERGENCY_UNSTICK_RECOVERY` live in `src/utils/hostToolActions.ts`.
 
 ## 5. Modals — `src/App.tsx`
 

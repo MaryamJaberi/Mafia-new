@@ -11,6 +11,7 @@ import {
 import { translations, isRtlLanguage } from '../../utils/translations';
 import { soundEngine } from '../../utils/audioSynth';
 import { ROLE_DEFINITIONS } from '../../utils/scenarios';
+import { getLocalizedAffiliation } from '../../utils/scenarioLocalization';
 
 interface GameHistoryModalProps {
   isOpen: boolean;
@@ -41,6 +42,13 @@ export const GameHistoryModal: React.FC<GameHistoryModalProps> = ({
   }, [isOpen]);
 
   if (!isOpen) return null;
+
+  const winnerText = (winner: GameHistoryEntry['winner']) => {
+    if (winner === 'MAFIA') return t.mafiaWinner;
+    if (winner === 'CITIZEN') return t.citizenWinner;
+    if (winner === 'INDEPENDENT') return `🟣 ${getLocalizedAffiliation('INDEPENDENT', language)}`;
+    return t.noWinner;
+  };
 
   const handleDelete = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -86,7 +94,7 @@ export const GameHistoryModal: React.FC<GameHistoryModalProps> = ({
       isConnected: true,
       isReady: true,
       isHost: idx === 0,
-      seatNumber: (p as any).seatNumber || idx + 1
+      seatNumber: p.seatNumber || idx + 1
     }));
     onReplaySet(replayPlayers, selectedEntry.scenarioName, autoStart);
     onClose();
@@ -157,7 +165,7 @@ export const GameHistoryModal: React.FC<GameHistoryModalProps> = ({
                       <div className="flex items-center gap-2">
                         <Trophy className="w-4 h-4 text-amber-400" />
                         <span className="font-bold text-xs text-[#e2e2e7]">
-                          {t.winnerLabel} {item.winner === 'MAFIA' ? t.mafiaWinner : item.winner === 'CITIZEN' ? t.citizenWinner : t.unknownWinner}
+                          {t.winnerLabel} {winnerText(item.winner)}
                         </span>
                       </div>
                       <button
@@ -194,9 +202,13 @@ export const GameHistoryModal: React.FC<GameHistoryModalProps> = ({
                   <span className={`text-xs px-3 py-1 rounded-full font-bold border ${
                     selectedEntry.winner === 'MAFIA'
                       ? 'bg-rose-500/10 text-rose-400 border-rose-500/30'
-                      : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                      : selectedEntry.winner === 'CITIZEN'
+                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                        : selectedEntry.winner === 'INDEPENDENT'
+                          ? 'bg-purple-500/10 text-purple-400 border-purple-500/30'
+                          : 'bg-white/5 text-slate-300 border-white/10'
                   }`}>
-                    {t.victoryWord} {selectedEntry.winner === 'MAFIA' ? t.mafiaTeamVictory : t.citizenTeamVictory}
+                    {t.winnerLabel} {winnerText(selectedEntry.winner)}
                   </span>
                 </div>
 
@@ -214,11 +226,15 @@ export const GameHistoryModal: React.FC<GameHistoryModalProps> = ({
                             <span className="text-sm">{p.avatar || '👤'}</span>
                             <div>
                               <div className="text-[#e2e2e7] font-semibold">{p.name}</div>
-                              <div className="text-[10px] text-slate-500">{t.seatNumberPrefix || "Seat"} {(p as any).seatNumber || idx + 1}</div>
+                              <div className="text-[10px] text-slate-500">{t.seatNumberPrefix || "Seat"} {p.seatNumber || idx + 1}</div>
                             </div>
                           </div>
                           <span className={`text-[11px] font-bold px-2 py-0.5 rounded ${
-                            rDef?.affiliation === 'MAFIA' ? 'text-rose-400 bg-rose-500/10' : 'text-emerald-400 bg-emerald-500/10'
+                            rDef?.affiliation === 'MAFIA'
+                              ? 'text-rose-400 bg-rose-500/10'
+                              : rDef?.affiliation === 'INDEPENDENT'
+                                ? 'text-purple-400 bg-purple-500/10'
+                                : 'text-emerald-400 bg-emerald-500/10'
                           }`}>
                             {translations[language][`role_${p.role}`] || p.role}
                           </span>

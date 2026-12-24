@@ -36,12 +36,15 @@ import { GeminiAssistantModal } from './components/common/GeminiAssistantModal';
 import { DEFAULT_SCENARIOS, ROLE_DEFINITIONS, balanceScenarioRoles } from './utils/scenarios';
 import { DeckRoleItem, Scenario } from './types/mafia';
 import { 
-  loadAppSettings, saveAppSettings, saveGameHistory, 
-  saveActiveRoomState, loadActiveRoomState, saveActiveRoomLocally,
+  loadAppSettings, saveAppSettings, saveGameToHistory, deleteGameFromHistory,
+  buildHistoryEntry, getHistoryEntryId, loadResumableRoom,
+  saveActiveRoomState, saveActiveRoomLocally,
   getLocalSettings, saveLocalSettings, defaultSettings
 } from './utils/storage';
 import { soundEngine } from './utils/audioSynth';
-import { translations, isRtlLanguage, getLocaleCode } from './utils/translations';
+import { evaluateWinner, isPreGamePhase } from './utils/winCondition';
+import { applyHostToolAction } from './utils/hostToolActions';
+import { translations, isRtlLanguage } from './utils/translations';
 import { QrCode, Smartphone, Crown, Sparkles, RefreshCw, AlertCircle } from 'lucide-react';
 import { HomeScreen } from './components/HomeScreen';
 import { GameCreatorScreen } from './components/HostConsole/GameCreatorScreen';
@@ -50,6 +53,60 @@ import { GamePhaseStepper } from './components/common/GamePhaseStepper';
 import { applyUiTheme, getSavedTheme } from './components/common/ThemeSwitcher';
 import { isSuperAdmin, SUPER_ADMIN_EMAIL } from './utils/authPermissions';
 import { auth, onAuthStateChanged, User as FirebaseUser } from './lib/firebase';
+
+const IS_STATIC_HOSTING = import.meta.env.VITE_STATIC_HOSTING === 'true';
+
+const hasJoinLink = (): boolean => {
+  const params = new URLSearchParams(window.location.search);
+  return params.has('join') || params.has('room');
+};
+
+const createLocalRoom = (announcement: { title: string; content: string }): RoomState => {
+  const now = Date.now();
+  return {
+    roomId: 'MAFIA-' + Math.random().toString(36).substring(2, 6).toUpperCase(),
+    hostToken: 'host_' + now,
+    joinToken: Math.random().toString(36).substring(2, 8),
+    scenarioId: 'classic-9',
+    phase: 'LOBBY',
+    dayNumber: 1,
+    isTimerRunning: false,
+    timerSeconds: 60,
+    timerTotal: 60,
+    isLobbyLocked: false,
+    players: [],
+    accusations: [],
+    nightActions: [],
+    votes: [],
+    announcements: [
+      {
+        id: `ann_${now}`,
+        ...announcement,
+        phase: 'LOBBY',
+        dayNumber: 1,
+        timestamp: now,
+        isPublic: true,
+        type: 'INFO'
+      }
+    ],
+    createdAt: now,
+    updatedAt: now
+  };
+};
+
+const createWelcomeRoom = (language: Language): RoomState => createLocalRoom({
+  title: language === 'en' ? 'System is Ready' : 'سیستم آماده به کار است',
+  content: language === 'en' ? 'Mafia host table loaded successfully. Players can now connect.' : 'میز گرداننده مافیا با موفقیت بارگذاری شد. بازیکنان می‌توانند متصل شوند.'
+});
+
+/** Changes whenever something shown in the history entry of a finished game changes. */
+const finishedGameSignature = (room: RoomState): string =>
+  JSON.stringify([
+    getHistoryEntryId(room),
+    room.phase === 'GAME_OVER',
+    evaluateWinner(room),
+    room.players.map(p => [p.id, p.name, p.role, p.isAlive])
+  ]);
 
 export default function App() {
   const [appSettings, setAppSettings] = useState(() => loadAppSettings());
@@ -95,37 +152,41 @@ export default function App() {
     }
   }, []);
 
-  // Active Room State - initialize with immediate local room for zero-delay rendering
-  const [room, setRoom] = useState<RoomState>(() => ({
-    roomId: 'MAFIA-' + Math.random().toString(36).substring(2, 6).toUpperCase(),
-    hostToken: 'host_' + Date.now(),
-    joinToken: Math.random().toString(36).substring(2, 8),
-    scenarioId: 'classic-9',
-    phase: 'LOBBY',
-    dayNumber: 1,
-    isTimerRunning: false,
-    timerSeconds: 60,
-    timerTotal: 60,
-    isLobbyLocked: false,
-    players: [],
-    accusations: [],
-    nightActions: [],
-    votes: [],
-    announcements: [
-      {
-        id: `ann_${Date.now()}`,
-        title: language === 'en' ? 'System is Ready' : 'سیستم آماده به کار است',
-        content: language === 'en' ? 'Mafia host table loaded successfully. Players can now connect.' : 'میز گرداننده مافیا با موفقیت بارگذاری شد. بازیکنان می‌توانند متصل شوند.',
-        phase: 'LOBBY',
-        dayNumber: 1,
-        timestamp: Date.now(),
-        isPublic: true,
-        type: 'INFO'
+  // Active room: continue the game saved in this browser, or start with an empty local room.
+  // A join link belongs to someone else's room, so it does not open the saved game.
+  const [room, setRoom] = useState<RoomState>(() =>
+    (hasJoinLink() ? null : loadResumableRoom()) || createWelcomeRoom(language)
+  );
+  const roomRef = useRef(room);
+  roomRef.current = room;
+
+  // Keep the saved copy current, so that a reload continues from the last change
+  useEffect(() => {
+    if (room?.players.length) saveActiveRoomState(room);
+  }, [room]);
+
+  // Keep one history entry per finished game. A correction by the host updates or removes it.
+  // A finished game restored by a reload was recorded before, and the host may have deleted it since.
+  const recordedGameRef = useRef<{ id: string; signature: string } | null>(null);
+  const [restoredGameId] = useState(() => (buildHistoryEntry(room, language) ? getHistoryEntryId(room) : null));
+  useEffect(() => {
+    if (!room || isPreGamePhase(room.phase)) return;
+    const id = getHistoryEntryId(room);
+    const entry = buildHistoryEntry(room, language);
+    const signature = finishedGameSignature(room);
+    if (!entry) {
+      if (recordedGameRef.current?.id === id) {
+        deleteGameFromHistory(id);
+        recordedGameRef.current = null;
       }
-    ],
-    createdAt: Date.now(),
-    updatedAt: Date.now()
-  }));
+      return;
+    }
+    if (recordedGameRef.current?.signature === signature) return;
+    const isUnchangedRestore = !recordedGameRef.current && restoredGameId === id;
+    recordedGameRef.current = { id, signature };
+    if (!isUnchangedRestore) saveGameToHistory(entry);
+  }, [room, language, restoredGameId]);
+
   const [isOnline, setIsOnline] = useState(true);
   const [currentPlayerId, setCurrentPlayerId] = useState<string | null>(null);
   const [connectionError, setConnectionError] = useState<string | null>(null);
@@ -221,24 +282,6 @@ export default function App() {
           }
           return updatedRoom;
         });
-        saveActiveRoomState(updatedRoom);
-
-        // If game ended, record into local history
-        if (updatedRoom.winner) {
-          saveGameHistory({
-            id: `game_${Date.now()}`,
-            roomId: updatedRoom.roomId,
-            scenarioName: updatedRoom.scenarioId,
-            winner: updatedRoom.winner,
-            date: new Date().toLocaleDateString(getLocaleCode(language)),
-            timestamp: Date.now(),
-            totalDays: updatedRoom.dayNumber,
-            playersCount: updatedRoom.players.length,
-            accusationsCount: updatedRoom.accusations.length,
-            players: updatedRoom.players,
-            killLogs: []
-          });
-        }
       } catch (err) {
         console.error('Failed to parse SSE event data:', err);
       }
@@ -300,11 +343,12 @@ export default function App() {
     return () => clearInterval(interval);
   }, [room?.roomId]);
 
-  // Create a brand new Host Room on server with automatic retry during server boot
-  const handleCreateNewGame = useCallback(async () => {
+  // Open a host room on the server, with retries while it boots. The local room stays if there is no server.
+  const openServerRoom = useCallback(async () => {
+    if (IS_STATIC_HOSTING) return;
+    const localRoomId = roomRef.current?.roomId;
     let lastError: unknown = null;
 
-    // Retry up to 3 times to allow server warm-up without falling back prematurely
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
         const res = await fetch('/api/rooms', {
@@ -325,6 +369,8 @@ export default function App() {
         }
 
         const data = await res.json();
+        // The host may have started a game while the request was under way: keep that one
+        if (roomRef.current?.roomId !== localRoomId || roomRef.current?.players.length) return;
         if (data && data.room) {
           setRoom(data.room);
           setCurrentPlayerId(data.room.players[0]?.id || null);
@@ -340,31 +386,18 @@ export default function App() {
       }
     }
 
-    console.warn('Server room creation not available, creating local fallback room:', lastError);
-    // Fallback local room creation
-    const localRoomId = 'MAFIA-' + Math.random().toString(36).substring(2, 6).toUpperCase();
-    const localRoom: RoomState = {
-      roomId: localRoomId,
-      hostToken: 'host_token_' + Date.now(),
-      joinToken: Math.random().toString(36).substring(2, 8),
-      scenarioId: 'classic-9',
-      phase: 'LOBBY',
-      dayNumber: 1,
-      isTimerRunning: false,
-      timerSeconds: 60,
-      timerTotal: 60,
-      isLobbyLocked: false,
-      players: [],
-      accusations: [],
-      nightActions: [],
-      votes: [],
-      announcements: [],
-      createdAt: Date.now(),
-      updatedAt: Date.now()
-    };
-    setRoom(localRoom);
-    setCurrentPlayerId('');
+    console.warn('Server room creation not available, using the local room:', lastError);
   }, [connectToRoomSSE]);
+
+  // "New game" button: leave the current game and start with an empty room
+  const handleCreateNewGame = useCallback(() => {
+    saveActiveRoomLocally(null);
+    const freshRoom = createWelcomeRoom(language);
+    roomRef.current = freshRoom;
+    setRoom(freshRoom);
+    setCurrentPlayerId(null);
+    openServerRoom();
+  }, [language, openServerRoom]);
 
   // Terminate & Delete Running Game (Removes room from server memory and clears local active room)
   const handleDeleteRunningGame = useCallback(async () => {
@@ -384,49 +417,26 @@ export default function App() {
     }
     saveActiveRoomLocally(null);
 
-    const freshRoomId = 'MAFIA-' + Math.random().toString(36).substring(2, 6).toUpperCase();
-    const freshRoom: RoomState = {
-      roomId: freshRoomId,
-      hostToken: 'host_' + Date.now(),
-      joinToken: Math.random().toString(36).substring(2, 8),
-      scenarioId: 'classic-9',
-      phase: 'LOBBY',
-      dayNumber: 1,
-      isTimerRunning: false,
-      timerSeconds: 60,
-      timerTotal: 60,
-      isLobbyLocked: false,
-      players: [],
-      accusations: [],
-      nightActions: [],
-      votes: [],
-      announcements: [
-        {
-          id: `ann_${Date.now()}`,
-          title: language === 'en' ? 'Game Terminated & Deleted' : 'مسابقه قبلی لغو و پاک‌سازی شد',
-          content: language === 'en' ? 'The in-progress game was purged from server.' : 'بازی در حال اجرا با موفقیت حذف و اتاق پاک‌سازی شد.',
-          phase: 'LOBBY',
-          dayNumber: 1,
-          timestamp: Date.now(),
-          isPublic: true,
-          type: 'INFO'
-        }
-      ],
-      createdAt: Date.now(),
-      updatedAt: Date.now()
-    };
+    const freshRoom = createLocalRoom({
+      title: language === 'en' ? 'Game Terminated & Deleted' : 'مسابقه قبلی لغو و پاک‌سازی شد',
+      content: language === 'en' ? 'The in-progress game was deleted.' : 'بازی در حال اجرا با موفقیت حذف و اتاق پاک‌سازی شد.'
+    });
     setRoom(freshRoom);
     setActiveScreen('HOME');
     soundEngine.playGong();
   }, [room?.roomId, room?.hostToken, language]);
 
-  // Initial load: create or restore room
+  // Initial load: with a server, reconnect the restored game or open a room
   useEffect(() => {
-    handleCreateNewGame();
+    if (!IS_STATIC_HOSTING && roomRef.current.players.length > 0) {
+      connectToRoomSSE(roomRef.current.roomId, roomRef.current.hostToken);
+    } else {
+      openServerRoom();
+    }
     return () => {
       if (sseRef.current) sseRef.current.close();
     };
-  }, [handleCreateNewGame]);
+  }, [connectToRoomSSE, openServerRoom]);
 
   // Room Action Dispatcher (posts to /api/rooms/:roomId/action with Bearer auth + full local fallback)
   const dispatchAction = useCallback(async (actionType: string, payload: Record<string, unknown> = {}) => {
@@ -493,9 +503,15 @@ export default function App() {
         if (!prev) return null;
         const copy: RoomState = JSON.parse(JSON.stringify(prev));
 
-        if (actionType === 'SET_PHASE') {
+        if (applyHostToolAction(copy, actionType, payload, isEnLang)) {
+          // handled
+        } else if (actionType === 'SET_PHASE') {
+          const wasPreGame = isPreGamePhase(copy.phase);
           copy.phase = (payload.phase as GamePhase) || copy.phase;
           if (typeof payload.dayNumber === 'number') copy.dayNumber = payload.dayNumber;
+          if (wasPreGame && !isPreGamePhase(copy.phase)) copy.gameStartedAt = Date.now();
+          if (copy.phase !== 'GAME_OVER') copy.gameEndedAt = undefined;
+          else copy.gameEndedAt = copy.gameEndedAt || Date.now();
         } else if (actionType === 'START_GAME') {
           const activeSc = DEFAULT_SCENARIOS.find(s => s.id === copy.scenarioId) || DEFAULT_SCENARIOS[0];
           const minSeats = activeSc.recommendedPlayerCount || activeSc.roles.length || 6;
@@ -564,6 +580,12 @@ export default function App() {
         } else if (actionType === 'REVIVE_PLAYER') {
           const p = copy.players.find(x => x.id === payload.playerId);
           if (p) {
+            // Taking back a Joker's exit vote also takes back the Joker's win
+            if (p.role === 'JOKER' && p.eliminationCause === 'DAY_VOTE' && copy.winner === 'INDEPENDENT') {
+              copy.winner = undefined;
+              copy.gameEndedAt = undefined;
+              copy.phase = 'DAY_VOTING';
+            }
             p.isAlive = true;
             p.eliminationCause = undefined;
           }
@@ -690,8 +712,11 @@ export default function App() {
           copy.phase = 'LOBBY';
           copy.dayNumber = 1;
           copy.winner = undefined;
+          copy.gameStartedAt = undefined;
+          copy.gameEndedAt = undefined;
           copy.morningChronicle = '';
           copy.accusations = [];
+          copy.nightActions = [];
           copy.abilityUsage = {};
           copy.lastBlockedTargetId = null;
           copy.nostradamusSide = undefined;
@@ -792,8 +817,10 @@ export default function App() {
               isAlive: true,
               isConnected: true,
               isReady: true,
+              hasShield: Boolean(ROLE_DEFINITIONS[p.role as string]?.hasNightShield || p.role === 'ARMORED'),
               seatNumber: p.seatNumber || idx + 1
             }));
+            copy.rolesDistributed = true;
           }
           if (payload.scenarioId) copy.scenarioId = payload.scenarioId as string;
           copy.phase = (payload.phase as GamePhase) || 'LOBBY';
@@ -801,7 +828,14 @@ export default function App() {
           copy.accusations = [];
           copy.nightActions = [];
           copy.votes = [];
+          copy.votingState = undefined;
+          copy.abilityUsage = {};
+          copy.lastBlockedTargetId = null;
+          copy.nostradamusSide = undefined;
+          copy.morningChronicle = '';
           copy.winner = null;
+          copy.gameStartedAt = isPreGamePhase(copy.phase) ? undefined : Date.now();
+          copy.gameEndedAt = undefined;
         } else if (actionType === 'UPDATE_PLAYERS') {
           if (Array.isArray(payload.players)) {
             copy.players = payload.players as Player[];
@@ -927,7 +961,7 @@ export default function App() {
     const isEnLang = language === 'en';
     let appliedOnServer = false;
 
-    if (import.meta.env.VITE_STATIC_HOSTING !== 'true') {
+    if (!IS_STATIC_HOSTING) {
       try {
         const res = await fetch(`/api/rooms/${room.roomId}/bots`, {
           method: 'POST',
