@@ -1,4 +1,6 @@
 import { GameHistoryItem, RoomState, Language } from '../types/mafia';
+import { getLocaleCode } from './translations';
+import { evaluateWinner, isPreGamePhase } from './winCondition';
 
 const HISTORY_KEY = 'mafia_host_games_history_v1';
 const SETTINGS_KEY = 'mafia_host_settings_v1';
@@ -77,58 +79,58 @@ export function getLocalGameHistory(): GameHistoryItem[] {
 
 export const loadGameHistory = getLocalGameHistory;
 
-export function saveGameToHistory(historyOrRoom: RoomState | GameHistoryItem | Record<string, unknown>): GameHistoryItem {
-  const history = getLocalGameHistory();
-  
-  let item: GameHistoryItem;
-  if ('roomId' in historyOrRoom && 'players' in historyOrRoom && 'accusations' in historyOrRoom) {
-    const room = historyOrRoom as RoomState;
-    const durationMinutes = room.gameStartedAt
-      ? Math.max(1, Math.round(((room.gameEndedAt || Date.now()) - room.gameStartedAt) / 60000))
-      : 15;
+const gameStart = (room: RoomState): number => room.gameStartedAt || room.createdAt;
 
-    item = {
-      id: `game_${room.roomId}_${Date.now()}`,
-      roomId: room.roomId,
-      scenarioName: room.scenarioId || 'کلاسیک',
-      date: new Date().toLocaleDateString('fa-IR', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      }),
-      durationMinutes,
-      winner: (room.winner as any) || 'CITIZEN',
-      playerCount: room.players.length,
-      players: room.players.map(p => ({
-        id: p.id,
-        name: p.name,
-        role: p.role,
-        isAlive: p.isAlive,
-        avatar: p.avatar,
-        seatNumber: p.seatNumber
-      })),
-      totalAccusations: room.accusations.length,
-      accusations: room.accusations,
-      nightActions: room.nightActions || [],
-      announcements: room.announcements || [],
-      snapshotJson: JSON.stringify(room)
-    };
-  } else {
-    item = historyOrRoom as unknown as GameHistoryItem;
-  }
+/** One entry per played game: the same game keeps its id however often it is saved. */
+export const getHistoryEntryId = (room: RoomState): string => `game_${room.roomId}_${gameStart(room)}`;
 
-  const updated = [item, ...history.filter(h => h.id !== item.id)].slice(0, 50);
+/** Builds the history entry of a finished game, or null while it is still being played. */
+export function buildHistoryEntry(room: RoomState, language: Language): GameHistoryItem | null {
+  if (isPreGamePhase(room.phase) || room.players.length === 0) return null;
+  const winner = evaluateWinner(room) || (room.phase === 'GAME_OVER' ? 'DRAW' : null);
+  if (!winner) return null;
+
+  const startedAt = gameStart(room);
+  const endedAt = room.gameEndedAt || Date.now();
+  return {
+    id: getHistoryEntryId(room),
+    roomId: room.roomId,
+    scenarioName: room.scenarioId,
+    date: new Date(endedAt).toLocaleDateString(getLocaleCode(language), {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    }),
+    durationMinutes: Math.max(1, Math.round((endedAt - startedAt) / 60000)),
+    winner,
+    playerCount: room.players.length,
+    players: room.players.map(p => ({
+      id: p.id,
+      name: p.name,
+      role: p.role,
+      isAlive: p.isAlive,
+      avatar: p.avatar,
+      seatNumber: p.seatNumber
+    })),
+    totalAccusations: room.accusations.length,
+    accusations: room.accusations,
+    nightActions: room.nightActions || [],
+    // The announcements of an earlier round at the same table stay out of this entry.
+    announcements: (room.announcements || []).filter(a => a.timestamp >= startedAt),
+    snapshotJson: JSON.stringify(room)
+  };
+}
+
+export function saveGameToHistory(item: GameHistoryItem): void {
+  const updated = [item, ...getLocalGameHistory().filter(h => h.id !== item.id)].slice(0, 50);
   try {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
   } catch (err) {
     console.error('Failed to save history to localStorage:', err);
   }
-  return item;
 }
-
-export const saveGameHistory = saveGameToHistory;
 
 export function deleteGameFromHistory(id: string): void {
   const history = getLocalGameHistory();
@@ -195,4 +197,21 @@ export function getActiveRoomLocally(): RoomState | null {
   }
 }
 
-export const loadActiveRoomState = getActiveRoomLocally;
+/**
+ * The saved game to continue after a page reload, with its clocks paused.
+ * Returns null when there is none, or when what is stored is not a usable game.
+ */
+export function loadResumableRoom(): RoomState | null {
+  const saved = getActiveRoomLocally();
+  if (!saved || typeof saved !== 'object' || !saved.roomId || !saved.phase) return null;
+  if (!Array.isArray(saved.players) || saved.players.length === 0) return null;
+  return {
+    ...saved,
+    accusations: saved.accusations || [],
+    nightActions: saved.nightActions || [],
+    votes: saved.votes || [],
+    announcements: saved.announcements || [],
+    isTimerRunning: false,
+    isSpeakerTimerRunning: false
+  };
+}

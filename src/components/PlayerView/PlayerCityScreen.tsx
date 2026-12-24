@@ -21,6 +21,7 @@ import { InteractiveMatrixModal } from '../common/InteractiveMatrixModal';
 import { HouseRulesModal } from '../common/HouseRulesModal';
 import { OnlineMeetingModal } from '../common/OnlineMeetingModal';
 import { translations, isRtlLanguage } from '../../utils/translations';
+import { evaluateWinner } from '../../utils/winCondition';
 import { soundEngine } from '../../utils/audioSynth';
 import { Sliders, Bookmark } from 'lucide-react';
 
@@ -79,6 +80,7 @@ export const PlayerCityScreen: React.FC<PlayerCityScreenProps> = ({
   const deadPlayers = room.players.filter(p => !p.isAlive);
   const isNight = room.phase === 'NIGHT' || room.phase === 'INTRO_NIGHT';
   const isGameOver = room.phase === 'GAME_OVER' || Boolean(room.winner);
+  const winner = evaluateWinner(room);
 
   // Join Link URL for QR Code
   const joinUrl = `${window.location.origin}${window.location.pathname}?join=${room.roomId}&token=${room.joinToken}`;
@@ -169,11 +171,13 @@ export const PlayerCityScreen: React.FC<PlayerCityScreenProps> = ({
         <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-amber-500/20 via-[#151520] to-amber-500/20 border border-amber-500/40 text-center space-y-1.5 shadow-xl animate-in fade-in">
           <div className="text-2xl">🏆</div>
           <h3 className="text-base sm:text-lg font-black text-amber-300">
-            {room.winner === 'MAFIA'
+            {winner === 'MAFIA'
               ? (isEn ? 'Mafia Victory! 🔴' : 'پیروزی تیم مافیا! 🔴')
-              : room.winner === 'INDEPENDENT'
+              : winner === 'INDEPENDENT'
                 ? (isEn ? 'Independent Victory! 🟣' : 'پیروزی ساید مستقل! 🟣')
-                : (isEn ? 'Citizens Victory! 🟢' : 'پیروزی شهروندان! 🟢')}
+                : winner === 'CITIZEN'
+                  ? (isEn ? 'Citizens Victory! 🟢' : 'پیروزی شهروندان! 🟢')
+                  : (isEn ? 'Game over, no winner' : 'پایان بازی، بدون برنده')}
           </h3>
           <p className="text-xs text-slate-300">
             {isEn ? 'The match has concluded. Everyone may now reveal their secret roles.' : 'مسابقه به پایان رسید؛ اکنون می‌توانید کارت‌های نقش یکدیگر را ببینید.'}
@@ -484,7 +488,7 @@ export const PlayerCityScreen: React.FC<PlayerCityScreenProps> = ({
       </div>
 
       {/* Primary Sticky Top Tab Navigation for Player Screen */}
-      <div className="sticky top-12 sm:top-14 z-30 bg-[#090b11]/90 backdrop-blur-xl py-2 px-1 border-y border-white/[0.08] shadow-xl space-y-2">
+      <div className="sticky top-0 lg:top-14 z-30 bg-[#090b11]/90 backdrop-blur-xl py-2 px-1 border-y border-white/[0.08] shadow-xl space-y-2">
         <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-0.5">
           <button
             onClick={() => {
