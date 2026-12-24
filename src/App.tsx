@@ -1268,7 +1268,6 @@ export default function App() {
               isOpen={isAuthProfileOpen}
               onClose={() => setIsAuthProfileOpen(false)}
               language={language}
-              activeRoomId={room?.roomId}
               onOpenAutomatedQA={() => setIsAutomatedQAOpen(true)}
               onOpenFullGameReport={() => setIsFullGameReportOpen(true)}
               onOpenTestBench={() => setIsTestBenchOpen(true)}
@@ -1960,12 +1959,11 @@ export default function App() {
           />
         )}
 
-        {/* Firebase Authentication & Cloud Database Sync Modal */}
+        {/* Account & privacy modal */}
         <AuthProfileModal
           isOpen={isAuthProfileOpen}
           onClose={() => setIsAuthProfileOpen(false)}
           language={language}
-          activeRoomId={room?.roomId}
           onOpenAutomatedQA={() => setIsAutomatedQAOpen(true)}
           onOpenFullGameReport={() => setIsFullGameReportOpen(true)}
           onOpenTestBench={() => setIsTestBenchOpen(true)}

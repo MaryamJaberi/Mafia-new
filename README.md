@@ -10,18 +10,22 @@
 - راهنمای گام‌به‌گام شب و روز برای گرداننده
 - جدول و نمودار اتهام‌ها
 - صدای شب
-- پیوستن بازیکن‌ها با کد QR و مشاور هوش مصنوعی: فقط وقتی سرور روشن است
+- جدول تلاقی نقش‌ها برای ۱۷ سناریو
+
+برای گرداندن بازی به حساب کاربری نیاز نیست. نام بازیکن‌ها و نقش‌ها در مرورگر همان گوشی می‌مانند.
+
+**فعلاً حواستان باشد:** وسط بازی صفحه را تازه نکنید. بازیِ در جریان بعد از بارگذاری دوباره برنمی‌گردد.
 
 ## دو شکل اجرا
 
 | شکل | دستور | چه کار می‌کند |
 |---|---|---|
-| با سرور | `npm run dev` | همه‌چیز، از جمله اتاق چنددستگاهی و مشاور |
-| بدون سرور (گیت‌هاب) | `npm run build:pages` | فقط حالت تک‌دستگاه؛ اتاق و مشاور خاموش‌اند |
+| بدون سرور (سایت زنده) | `npm run build:pages` | محصول اصلی: همه‌چیز روی یک گوشی |
+| با سرور (کنار گذاشته شده) | `npm run dev` | اتاق چنددستگاهی و مشاور Gemini. طبق [تصمیم ۴ دسامبر](GOALS.md#decisions-2026-12-04) توسعه داده نمی‌شود. |
 
 ## تست‌ها
 
-`npm test` (Vitest، پوشهٔ `tests/`) و `npm run lint` (بررسی نوع‌ها). وضعیت تست‌ها و فهرست تست‌هایی که باید نوشته شوند (به ترتیب اهمیت) در [STATUS.md](STATUS.md#what-is-half-done) است.
+`npm test` (Vitest، پوشهٔ `tests/`) و `npm run lint` (بررسی نوع‌ها). ۱۰ تست از ۶۶ تست فقط با سرور روشن چیزی را بررسی می‌کنند. وضعیت تست‌ها و فهرست تست‌هایی که باید نوشته شوند (به ترتیب اهمیت) در [STATUS.md](STATUS.md#what-is-half-done) است.
 
 ## امنیت
 
@@ -32,6 +36,7 @@
 - [STATUS.md](STATUS.md) — what works, what is half-done, known issues (English)
 - [GOALS.md](GOALS.md) — goals (approved 2026-12-04)
 - [ROADMAP.md](ROADMAP.md) — milestones and issues with effort estimates
+- [PARTNERS.md](PARTNERS.md) — partner card (Persian)
 - [AGENTS.md](AGENTS.md) — rules for every AI tool working on this repo ([CLAUDE.md](CLAUDE.md) and [GEMINI.md](GEMINI.md) point to it)
 - [SECURITY.md](SECURITY.md) — security policy
 - [docs/project-brief.fa.md](docs/project-brief.fa.md) — project brief: goal, firm decisions (Persian)
@@ -44,7 +49,7 @@
 
 <div dir="rtl" align="right">
 
-میز خدا (Mafia Host OS) — اپ گرداندن بازی مافیا با معماری کاملاً داده‌محور.
+میز خدا (Mafia Host OS) — برنامهٔ گرداندن بازی مافیا. سناریوها و نقش‌ها داده‌اند؛ جدا کردن کامل داده از کد هنوز در [نقشهٔ راه](ROADMAP.md) است.
 
 هدف، وضعیت امروز، تصمیم‌های قطعی، قدم بعدی و کارهای منتظر: [`docs/project-brief.fa.md`](docs/project-brief.fa.md)
 

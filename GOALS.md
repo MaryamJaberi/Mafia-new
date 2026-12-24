@@ -23,12 +23,12 @@ Persian-speaking hosts ("God") running a Mafia game night with 6–18 players, u
 
 | # | Metric | Target | How measured | Baseline today |
 |---|---|---|---|---|
-| 1 | Built-in scenarios with an offline full-game test (role deal → `GAME_OVER`, correct winner asserted) | 19 / 19 | Count scenario ids covered by tests in `tests/` that pass with no server running | 0 / 19 (the 10 game-flow tests in `tests/tenGamesE2E.test.ts` need a server on `localhost:3000`) |
-| 2 | Tests that pass without asserting anything | 0 | Run `npm test` with no server; count tests that exit early | 10 of 53 |
+| 1 | Built-in scenarios with an offline full-game test (role deal → `GAME_OVER`, correct winner asserted) | 19 / 19 | Count scenario ids covered by tests in `tests/` that pass with no server running | 0 / 19 on 2026-12-24 (the 10 game-flow tests in `tests/tenGamesE2E.test.ts` need a server on `localhost:3000`) |
+| 2 | Tests that pass without asserting anything | 0 | Run `npm test` with no server; count tests that exit early | 10 of 66 (2026-12-24; was 10 of 53) |
 | 3 | Pull requests to `main` with lint, tests and `build:pages` checked automatically | 100 % | GitHub Actions check on each PR (a new CI workflow, separate from `aistudio-sync.yml`) | 0 % — no CI workflow runs them |
 | 4 | Game data in pure data files, exportable to JSON | 19 scenarios, 14 bundles, all role definitions, 17 matrix tables (100 %) exported by the export script and checked by a test | Export script output + test | 0 % — data is mixed with logic and `localStorage` code in `src/utils/scenarios.ts`, `src/utils/rolesDatabase.ts`, `src/data/matrixData.ts`; no export script |
-| 5 | Server-only entry points reachable in the static UI | 0 | Manual pass of the static build + a test on the built UI | Several (rooms, QR join, AI advisor, online meeting, sign-in, bug report); some only show a notice |
-| 6 | UI languages offered | 2 (fa, en) | Language picker in `src/components/HostConsole/GameCreatorScreen.tsx` | 4 (fa, en, ar, tr) |
+| 5 | Server-only entry points reachable in the static UI | 0 | Manual pass of the static build + a test on the built UI | Several (rooms, QR join, AI advisor, online meeting, sign-in, bug report); some only show a notice. Since 2026-12-24 sign-in writes nothing to the cloud |
+| 6 | UI languages offered | 2 (fa, en) | Language pickers in `HomeScreen.tsx`, `Header.tsx`, `WelcomeChoiceModal.tsx` and `ComprehensiveSettingsModal.tsx` (`src/components/`) | 4 (fa, en, ar, tr) |
 
 ## Decisions (2026-12-04)
 

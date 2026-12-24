@@ -47,7 +47,8 @@ gantt
 
 - Static build (npm run build:pages) published to the live site; /api calls short-circuited in static mode (src/main.tsx)
 - 19 built-in scenarios, 14 role bundles and a 17-table clash matrix with every role-pair cell filled
-- Data integrity tests pass locally: gameData, i18nAndLogic, scenarioIntegrity (43 of 53 tests assert real checks); npm run lint clean; build:pages OK
+- Data and matrix integrity tests pass: 56 of 66 tests assert real checks without a server (2026-12-24); npm run lint clean; build:pages OK
+- The app no longer writes to the cloud; people can delete what earlier versions stored (2026-12-24)
 
 ### Next (unblocked)
 
@@ -57,7 +58,8 @@ gantt
 ### Blockers / waiting on Maryam
 
 - Deleting server-mode files needs the owner's explicit approval (AGENTS.md: no file deletion without asking)
-- Restricting/revoking the Firebase web key and any Gemini key in the cloud consoles is an owner task
+- Publishing firestore.rules in the Firebase console and restricting the web key to the site's domains are owner tasks. The Firebase project is shared with both Dour games: never revoke the key or retire the project for this app
+- The AI Studio bridge has never completed a run: AISTUDIO_SYNC_TOKEN needs renewing by the owner
 - `M3.1` [Approve the file list for retiring server mode and clean up cloud keys](https://github.com/MaryamJaberi/Mafia-new/issues/16)
 - `M4.1` [Play one full game on the live site on a phone, offline](https://github.com/MaryamJaberi/Mafia-new/issues/21)
 

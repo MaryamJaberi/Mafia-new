@@ -96,8 +96,8 @@ export const ToolsHubModal: React.FC<ToolsHubModalProps> = ({
               </h2>
               <p className="text-xs text-slate-400">
                 {language === 'en' 
-                  ? 'Access scenarios, Gemini AI assistant, cloud sync, soundboard, and official referee tools' 
-                  : 'دسترسی سریع به سناریوها، هوش مصنوعی Gemini، همگام‌سازی ابری، ساندبورد و ابزارهای رسمی داوری'}
+                  ? 'Access scenarios, Gemini AI assistant, soundboard, and official referee tools' 
+                  : 'دسترسی سریع به سناریوها، هوش مصنوعی Gemini، ساندبورد و ابزارهای رسمی داوری'}
               </p>
             </div>
           </div>
@@ -221,7 +221,7 @@ export const ToolsHubModal: React.FC<ToolsHubModalProps> = ({
                 </div>
               )}
 
-              {/* AI Scenario Designer (Game Content Management - Revealed ONLY to m.jaberi1212@gmail.com) */}
+              {/* AI Scenario Designer (Game Content Management - admin only) */}
               {isAuthorizedAdmin && onOpenAiScenarioBuilder && (
                 <div 
                   onClick={() => handleAction(onOpenAiScenarioBuilder)}
@@ -320,7 +320,7 @@ export const ToolsHubModal: React.FC<ToolsHubModalProps> = ({
                 </div>
               )}
 
-              {/* Firebase Cloud Sync & Google Auth */}
+              {/* Account & privacy */}
               {onOpenAuthProfile && (
                 <div 
                   onClick={() => handleAction(onOpenAuthProfile)}
@@ -332,17 +332,17 @@ export const ToolsHubModal: React.FC<ToolsHubModalProps> = ({
                     </div>
                     <div>
                       <h3 className="text-sm font-bold text-white group-hover:text-amber-300 transition-colors">
-                        {language === 'en' ? 'Firebase Cloud Sync & Account' : 'حساب کاربری و همگام‌سازی ابری'}
+                        {language === 'en' ? 'Account & Privacy' : 'حساب و حریم خصوصی'}
                       </h3>
                       <p className="text-xs text-slate-400 mt-1 leading-relaxed">
                         {language === 'en'
-                          ? 'Sign in with Google, save matches to cloud database, and sync game state across multiple devices.'
-                          : 'ورود امن با حساب گوگل، ذخیره آنلاین نتایج مسابقات و همگام‌سازی بی‌درنگ بین گوشی و لپ‌تاپ گرداننده.'}
+                          ? 'Games stay on this device. See or delete what earlier versions stored in the cloud.'
+                          : 'بازی‌ها روی همین دستگاه می‌مانند. پاک کردن داده‌هایی که نسخه‌های قبلی در فضای ابری گذاشته‌اند.'}
                       </p>
                     </div>
                   </div>
                   <div className="mt-3 flex items-center justify-between pt-2 border-t border-white/5 text-[11px] text-amber-400 font-bold">
-                    <span>{language === 'en' ? 'Manage Cloud Sync' : 'تنظیمات حساب و همگام‌سازی'}</span>
+                    <span>{language === 'en' ? 'Open' : 'باز کردن'}</span>
                     <span>→</span>
                   </div>
                 </div>
@@ -495,7 +495,7 @@ export const ToolsHubModal: React.FC<ToolsHubModalProps> = ({
                 </div>
               )}
 
-              {/* User Stories & QA Suite (Test Results - Revealed ONLY to m.jaberi1212@gmail.com) */}
+              {/* User Stories & QA Suite (Test Results - admin only) */}
               {isAuthorizedAdmin && onOpenUserStories && (
                 <div 
                   onClick={() => handleAction(onOpenUserStories)}
@@ -528,7 +528,7 @@ export const ToolsHubModal: React.FC<ToolsHubModalProps> = ({
                 </div>
               )}
 
-              {/* Automated QA Suite (Test Results - Revealed ONLY to m.jaberi1212@gmail.com) */}
+              {/* Automated QA Suite (Test Results - admin only) */}
               {isAuthorizedAdmin && onOpenAutomatedQA && (
                 <div 
                   onClick={() => handleAction(onOpenAutomatedQA)}
@@ -561,7 +561,7 @@ export const ToolsHubModal: React.FC<ToolsHubModalProps> = ({
                 </div>
               )}
 
-              {/* Full Game Test Report (Test Results - Revealed ONLY to m.jaberi1212@gmail.com) */}
+              {/* Full Game Test Report (Test Results - admin only) */}
               {isAuthorizedAdmin && onOpenFullGameReport && (
                 <div 
                   onClick={() => handleAction(onOpenFullGameReport)}

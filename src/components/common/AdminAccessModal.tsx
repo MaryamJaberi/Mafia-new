@@ -1,6 +1,6 @@
 import React from 'react';
 import { ShieldAlert, Lock, X, LogIn, ExternalLink, User } from 'lucide-react';
-import { SUPER_ADMIN_EMAIL, isSuperAdminEmail } from '../../utils/authPermissions';
+import { isSuperAdminEmail } from '../../utils/authPermissions';
 import { soundEngine } from '../../utils/audioSynth';
 import { signInWithPopup, auth, googleProvider, signOut } from '../../lib/firebase';
 import { Language } from '../../types/mafia';
@@ -23,7 +23,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
   if (!isOpen) return null;
 
   const isEn = language === 'en';
-  const currentUser = auth.currentUser;
+  const currentUser = auth.currentUser?.isAnonymous ? null : auth.currentUser;
 
   const handleSignIn = async () => {
     try {
@@ -104,7 +104,7 @@ export const AdminAccessModal: React.FC<AdminAccessModalProps> = ({
               : 'مشاهده نتایج تست‌ها، بنچمارک‌های اعتبارسنجی و مدیریت محتوای سناریوها منحصراً برای اکانت مدیر ارشد تعریف شده است:'}
           </p>
           <div className="p-2.5 rounded-xl bg-black/60 border border-amber-500/30 font-mono font-bold text-amber-300 flex items-center justify-between text-xs" dir="ltr">
-            <span>{SUPER_ADMIN_EMAIL}</span>
+            <span>{isEn ? 'App administrator' : 'مدیر برنامه'}</span>
             <Lock className="w-3.5 h-3.5 text-amber-400" />
           </div>
 
